@@ -42,7 +42,8 @@ import jakarta.servlet.http.HttpSession;
         "/ReporteServlet",
         "/ProductoServlet",
         "/ImagenProductoServlet",
-        "/PedidoServlet"
+        "/PedidoServlet",
+        "/AdminChatServlet"
 })
 public class AuthFilter implements Filter {
 
@@ -95,6 +96,11 @@ public class AuthFilter implements Filter {
 
         // Subir imagenes de producto escribe archivos en el proyecto: solo admin.
         if (path.equals("/ImagenProductoServlet")) {
+            return true;
+        }
+
+        // Copiloto de inventario (proxy a n8n con X-API-Key): solo admin.
+        if (path.equals("/AdminChatServlet")) {
             return true;
         }
 
