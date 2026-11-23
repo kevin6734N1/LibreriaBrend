@@ -288,5 +288,13 @@
     });
   </script>
 <script src="js/accesibilidad.js"></script>
+<script src="<%= request.getContextPath() %>/js/brenda-chat.js" defer></script>
+<brenda-chat
+  mode="floating"
+  session-key="brenda_tienda_sid"
+  endpoint="<%= request.getContextPath() %>/ChatTiendaServlet"
+  title="Asistente de Compras"
+  placeholder="Busca útiles, precios o stock...">
+</brenda-chat>
 </body>
 </html>

@@ -97,3 +97,12 @@
     </a>
   </nav>
 </aside>
+<script src="<%= request.getContextPath() %>/js/brenda-chat.js" defer></script>
+<brenda-chat
+  mode="bar"
+  session-key="brenda_admin_sid"
+  endpoint="<%= request.getContextPath() %>/AdminChatServlet"
+  accent="#0f172a"
+  title="Copiloto de Inventario"
+  placeholder="Consulta stock o pide cambios (requiere confirmar)...">
+</brenda-chat>
