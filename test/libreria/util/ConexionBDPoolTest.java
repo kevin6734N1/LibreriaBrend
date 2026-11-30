@@ -1,5 +1,7 @@
 package libreria.util;
 
+import libreria.dao.BaseDatosPruebas;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +25,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * CommunicationsException.
  */
 class ConexionBDPoolTest {
+
+    @BeforeAll
+    static void verificarBaseDePruebas() {
+        BaseDatosPruebas.asumirDisponible();
+    }
 
     @Test
     @DisplayName("QA-S4-02: el pool no abre mas conexiones fisicas que su maximo")

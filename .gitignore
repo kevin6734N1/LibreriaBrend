@@ -65,3 +65,15 @@ desktop.ini
 /screenshots/
 # Datos binarios de cobertura JaCoCo (los reportes CSV/XML/HTML sí se versionan)
 *.exec
+
+# --- Configuración y habilidades de agentes locales ---
+.agents/
+skills/
+AGENTS.md
+
+# --- Zona de trabajo de agentes (ordenes y prompts de ciclos): nunca versionada ---
+/output/
+
+
+# Freebuff (plataforma)
+.freebuff/

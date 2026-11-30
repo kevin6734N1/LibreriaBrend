@@ -10,8 +10,8 @@
   // Tomcat DEDICADO de este proyecto (.tools-libreria): puerto HTTP 8082 y
   // puerto de apagado 8006. La carpeta .tools de este repositorio es un punto de
   // montaje al .tools de LibaaS: por eso el Tomcat propio vive en .tools-libreria.
-  // Base de datos: MariaDB 12.3.3 en Docker (contenedor libreria-brenda-mariadb),
-  // puerto 3306, base libreria_brenda_demo con datos 100 % sinteticos.
+  // Base de datos: MySQL 8.4 en Docker (contenedor libreria-brenda-mysql), puerto
+  // 3306. Esquemas: libreria_brenda (aplicacion), _demo y _test.
   //
   // AVISO: tomcat.home, tomcat.base, tomcat.port, tomcat.ports y tomcat.javaHome
   // estan declarados con scope "machine" por la extension, por lo que VS Code los

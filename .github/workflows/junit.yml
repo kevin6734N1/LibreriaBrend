@@ -32,19 +32,18 @@ jobs:
         run: bash test/run-junit-tests.sh
 
   login-dao-tests:
-    name: Login de clientes y administradores (DAO + BD)
+    name: Login de clientes y administradores (DAO + MySQL)
     runs-on: ubuntu-latest
     services:
-      mariadb:
-        image: mariadb:11.8
+      mysql:
+        image: mysql:8.4
         env:
-          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
-          MARIADB_ROOT_HOST: '%'
-          MARIADB_DATABASE: libreria_brenda_test
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: libreria_brenda_test
         ports:
           - 3306:3306
         options: >-
-          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
@@ -62,8 +61,8 @@ jobs:
 
       - name: Cargar esquema y datos ficticios
         run: |
-          mysql -h 127.0.0.1 -P 3306 -u root < database/schema_test.sql
-          mysql -h 127.0.0.1 -P 3306 -u root < database/fixtures_test.sql
+          mysql -h 127.0.0.1 -P 3306 -u root -proot < database/schema_test.sql
+          mysql -h 127.0.0.1 -P 3306 -u root -proot < database/fixtures_test.sql
 
       - name: Compilar y ejecutar JUnit
         env:
@@ -71,5 +70,5 @@ jobs:
           DB_PORT: '3306'
           DB_NAME: libreria_brenda_test
           DB_USER: root
-          DB_PASSWORD: ''
+          DB_PASSWORD: 'root'
         run: bash test/run-junit-tests.sh

@@ -186,3 +186,33 @@ sobre un puerto o servidor preexistente sin verificar expresamente que sea un
 entorno de pruebas desechable.
 
 No pegar datos personales ni resultados sensibles en issues, PR o capturas.
+
+## 9. Instancia única MySQL 8.4 (19/11/2026)
+
+El **19 de noviembre de 2026**, con autorización del propietario, se eliminaron los dos contenedores
+MariaDB del equipo (`libreria-brenda-mariadb`, puerto 3306, y `libreria-brenda-db`, puerto 3310)
+junto con sus volúmenes anónimos, y se sustituyeron por **una sola instancia MySQL 8.4.11**
+(`mysql:8.4`) en el puerto `3306`, contenedor `libreria-brenda-mysql` con `--restart unless-stopped`.
+
+| Elemento | Estado desde el 19/11/2026 |
+|---|---|
+| Motor | MySQL 8.4.11 (`@@version_comment` = MySQL Community Server - GPL) |
+| Contenedor / puerto | `libreria-brenda-mysql` / `3306` |
+| Esquemas en esa instancia | `libreria_brenda` (16 clientes saneados), `libreria_brenda_demo` (16 sintéticos), `libreria_brenda_test` (3 fixtures) |
+| Base de la aplicación | `libreria_brenda` (antes `libreria_brenda_demo`) |
+| Credenciales locales | `root` / `root`, solo para el entorno de desarrollo del curso |
+| CI | Servicio `mysql:8.4` en `.github/workflows/junit.yml` |
+
+Notas técnicas de la migración:
+
+- El respaldo saneado está hecho con `mariadb-dump` 12.3.3 e incluye la colación
+  `utf8mb4_uca1400_ai_ci`, propia de MariaDB 11/12. MySQL no la reconoce, así que la importación se
+  hizo traduciéndola a `utf8mb4_0900_ai_ci` (comando en el README). `database/schema_test.sql` ya
+  usa la colación de MySQL para que CI y el entorno local carguen sin traducción.
+- Verificación posterior: **117/117** pruebas JUnit en verde contra `libreria_brenda_test` en MySQL
+  8.4 y conexión correcta de `ConexionBD` con la configuración real (`libreria_brenda`).
+- La base de carga del Sprint 4 (309 clientes y 2.328 pedidos sintéticos en el puerto 3310) no se
+  conservó: era desechable y reproducible desde `database/schema_test.sql` y `database/fixtures_test.sql`.
+- Los documentos de evidencias (`docs/QA/evidencias/`, `EVIDENCIAS_PRUEBAS.md`, `REGISTRO_CAMBIOS.md`,
+  informes de RF02/RF03) conservan la mención a MariaDB porque registran ejecuciones reales anteriores
+  a esta fecha; no se reescribieron.

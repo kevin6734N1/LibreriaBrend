@@ -19,14 +19,14 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * Esto permite que la suite unitaria corra sin motor de base de datos y que
  * las pruebas de integracion solo se ejecuten contra la base ficticia.
  */
-final class BaseDatosPruebas {
+public final class BaseDatosPruebas {
 
     static final String NOMBRE_ESPERADO = "libreria_brenda_test";
 
     private BaseDatosPruebas() {
     }
 
-    static void asumirDisponible() {
+    public static void asumirDisponible() {
         String configurado = System.getProperty("DB_NAME");
         if (configurado == null || configurado.isBlank()) {
             configurado = System.getenv("DB_NAME");

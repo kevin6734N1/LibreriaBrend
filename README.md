@@ -3,11 +3,11 @@
 [![Java 21](https://img.shields.io/badge/Java-21-orange.svg)](https://openjdk.org/)
 [![Jakarta Servlet](https://img.shields.io/badge/Jakarta%20Servlet-6.0-blue.svg)](https://jakarta.ee/)
 [![Apache Tomcat](https://img.shields.io/badge/Tomcat-11-yellow.svg)](https://tomcat.apache.org/)
-[![MariaDB](https://img.shields.io/badge/MariaDB-11-003545.svg)](https://mariadb.org/)
+[![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1.svg)](https://www.mysql.com/)
 [![JUnit 5](https://img.shields.io/badge/JUnit-5-25A162.svg)](https://junit.org/junit5/)
 [![CI](https://github.com/kevinurbe/LibreriaBrend/actions/workflows/junit.yml/badge.svg)](.github/workflows/junit.yml)
 
-**Librería Brenda** es una aplicación web integral de comercio electrónico y gestión comercial desarrollada bajo la arquitectura **MVC** en **Java EE / Jakarta EE** (Servlets 6, JSP, JDBC) con persistencia en **MariaDB / MySQL**. 
+**Librería Brenda** es una aplicación web integral de comercio electrónico y gestión comercial desarrollada bajo la arquitectura **MVC** en **Java EE / Jakarta EE** (Servlets 6, JSP, JDBC) con persistencia en **MySQL 8.4**.
 
 El sistema proporciona un canal digital de compras para clientes (catálogo de libros y artículos escolares, carrito de compras reactivo, cupones de descuento, emisión de comprobantes y seguimiento de órdenes) complementado por un panel de administración para la gestión de inventario, clientes, pedidos y reportes analíticos.
 
@@ -79,10 +79,10 @@ El proyecto implementa el patrón de arquitectura **MVC (Modelo-Vista-Controlado
 │       Capa de Lógica de Negocio y Persistencia         │
 │   Modelos de Dominio (POJO) + DAOs JDBC transaccionales │
 └───────────────────────────┬────────────────────────────┘
-                            │ Conexión JDBC (Driver MySQL/MariaDB)
+                            │ Conexión JDBC (Driver MySQL 8)
 ┌───────────────────────────▼────────────────────────────┐
 │                  Base de Datos Relacional              │
-│                     MariaDB 11 / MySQL 8               │
+│                       MySQL 8.4                        │
 └────────────────────────────────────────────────────────┘
 ```
 
@@ -91,7 +91,7 @@ El proyecto implementa el patrón de arquitectura **MVC (Modelo-Vista-Controlado
 - **Servidor de Aplicaciones:** Apache Tomcat 11.
 - **Estándares Web:** Jakarta EE 10 (Jakarta Servlet 6.0, Jakarta Server Pages 3.1).
 - **Persistencia:** JDBC nativo con transacciones explícitas (`setAutoCommit(false)`), consultas preparadas (`PreparedStatement`) y pool de conexiones configurable.
-- **Motor de Base de Datos:** MariaDB 11.x (compatible con MySQL 8.x).
+- **Motor de Base de Datos:** MySQL 8.4 LTS (InnoDB), en Docker (`mysql:8.4`).
 - **Frontend:** HTML5 semántico, CSS3 sin dependencias pesadas y JavaScript nativo asíncrono (`fetch`).
 - **Seguridad:** BCrypt (`jbcrypt-0.4.jar`).
 - **Testing & Automatización:** JUnit 5 (Console Standalone 1.11.4), Apache JMeter 5.6, JaCoCo 0.8.12, cURL, Bash y GitHub Actions.
@@ -102,7 +102,7 @@ El proyecto implementa el patrón de arquitectura **MVC (Modelo-Vista-Controlado
 
 ```
 LibreriaBrend/
-├── .github/workflows/          # Flujo de CI en GitHub Actions (JUnit en Ubuntu + MariaDB)
+├── .github/workflows/          # Flujo de CI en GitHub Actions (JUnit en Ubuntu + MySQL 8.4)
 ├── database/                   # Scripts de base de datos
 │   ├── schema_test.sql         # DDL de tablas y vistas para pruebas
 │   ├── fixtures_test.sql       # Datos de prueba controlados
@@ -138,7 +138,7 @@ LibreriaBrend/
 
 1. **Java Development Kit (JDK):** Versión 21 o superior.
 2. **Servidor de Aplicaciones:** Apache Tomcat 11.
-3. **Servidor de Base de Datos:** MariaDB 11 o MySQL 8.
+3. **Servidor de Base de Datos:** MySQL 8.4 (contenedor Docker `libreria-brenda-mysql`, puerto 3306).
 4. **Herramientas de Terminal (opcional para scripts):** Git Bash, WSL o terminal Unix con `curl` y `bash`.
 
 > Todas las dependencias JAR de compilación y ejecución (`mysql-connector-j-9.7.0.jar`, `jbcrypt-0.4.jar`, `junit-platform-console-standalone-1.11.4.jar` y las APIs de Tomcat 11) se encuentran ya versionadas dentro del repositorio en `WebContent/WEB-INF/lib/` y `lib/tomcat-11/`, por lo que **no se requiere Maven ni Gradle** para compilar el proyecto.
@@ -149,7 +149,23 @@ LibreriaBrend/
 
 ### 1. Configuración de Base de Datos
 
-El repositorio ofrece dos alternativas según el objetivo:
+El proyecto usa **una única instancia MySQL 8.4** en el puerto `3306`. Para levantarla:
+
+```bash
+docker run -d --name libreria-brenda-mysql --restart unless-stopped \
+  -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=libreria_brenda \
+  -p 3306:3306 mysql:8.4
+```
+
+Sobre esa instancia conviven tres esquemas: `libreria_brenda` (aplicación, cargada desde
+`database/backup/libreria_brenda_backup.sql`), `libreria_brenda_demo` (demostración) y
+`libreria_brenda_test` (suite JUnit). El respaldo está hecho con MariaDB 12 y usa la colación
+`utf8mb4_uca1400_ai_ci`, que MySQL no reconoce: al importarlo hay que traducirla.
+
+```bash
+sed 's/utf8mb4_uca1400_ai_ci/utf8mb4_0900_ai_ci/g' database/backup/libreria_brenda_backup.sql \
+  | mysql -h 127.0.0.1 -P 3306 -u root -proot
+```
 
 #### Opción A: Entorno de Pruebas Automatizadas (Recomendado para testing y CI)
 Crea una base de datos limpia `libreria_brenda_test` con el esquema oficial y un juego mínimo de datos controlados:
@@ -284,7 +300,7 @@ BASE=http://localhost:8080/LibreriaBrend DB_NAME=libreria_brenda_test bash test/
 El archivo [`.github/workflows/junit.yml`](.github/workflows/junit.yml) define dos trabajos paralelos que se ejecutan automáticamente ante cada `push` o `pull_request`:
 
 1. **Unit Tests (Sin BD):** Compila el código bajo JDK 21 y ejecuta la batería unitaria de forma inmediata.
-2. **Integration DAO Tests (Con MariaDB):** Levanta un contenedor de servicio con MariaDB 11.8, inicializa el esquema y datos de prueba (`schema_test.sql` y `fixtures_test.sql`) y valida la persistencia de datos.
+2. **Integration DAO Tests (Con MySQL 8.4):** Levanta un contenedor de servicio `mysql:8.4`, inicializa el esquema y datos de prueba (`schema_test.sql` y `fixtures_test.sql`) y valida la persistencia de datos.
 
 ---
 
@@ -307,6 +323,12 @@ La carpeta [`docs/`](docs/) contiene la documentación técnica y analítica det
 | [docs/auditoria/](docs/auditoria/) | Informes de auditoría de datos, integridad referencial y verificaciones HTTP. |
 | [docs/historial/](docs/historial/) | Registro cronológico de cambios de la aplicación ([REGISTRO_CAMBIOS.md](docs/historial/REGISTRO_CAMBIOS.md)). |
 | [docs/academico/](docs/academico/) | Laboratorios de desarrollo guiado por pruebas (TDD) y plantillas metodológicas. |
+
+---
+
+## Proyecto Relacionado
+
+La orquestación de asistentes IA (n8n) vive en un repositorio independiente: [`n8n-inventory-copilot`](../n8n-inventory-copilot) — workflows, widget embebible y adaptadores de integración. Los cambios sobre esta aplicación se limitarán a menciones y puntos de integración mínimos.
 
 ---
 

@@ -1,7 +1,7 @@
 # Panel administrativo y carga de imágenes — cambios aplicados
 
 **Fecha:** 17/10/2026
-**Entorno de verificación:** OpenJDK 21 · Tomcat 11.0.26 (instancia aislada en `http://localhost:8091/LibreriaBrend`) · MariaDB 11.8 (`libreria_brenda_test`, docker `libreria-brenda-mariadb`)
+**Entorno de verificación:** OpenJDK 21 · Tomcat 11.0.26 (instancia aislada en `http://localhost:8091/LibreriaBrend`) · MariaDB 11.8 (`libreria_brenda_test`, docker `libreria-brenda-mariadb`, contenedor eliminado el 19/11/2026: el entorno actual es MySQL 8.4.11 en el puerto 3306)
 **Alcance:** consistencia visual del panel, menú compartido, navegación por rol, separación pedidos de comprador/administración y subida de imágenes de producto por arrastrar y soltar.
 
 ---

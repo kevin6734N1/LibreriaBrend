@@ -37,6 +37,13 @@ Ese aislamiento evitó que las 275.979 muestras de la campaña contaminaran los 
 aplicación y los del entorno de demostración, que viven en otro contenedor (MariaDB 12.3.3,
 puerto 3306).
 
+> **Nota de entorno actual (19/11/2026):** los dos contenedores MariaDB de esta campaña fueron
+> eliminados. El entorno local es hoy **una única instancia MySQL 8.4.11** en el puerto `3306`
+> (contenedor `libreria-brenda-mysql`) con los esquemas `libreria_brenda`, `libreria_brenda_demo`
+> y `libreria_brenda_test`. Las cifras de este documento se midieron en el entorno descrito
+> arriba y **no se volvieron a medir** tras la migración; la base de carga del puerto 3310 no se
+> conservó.
+
 ---
 
 ## 2. Escenarios ejecutados
@@ -203,7 +210,7 @@ Evidencias: [`evidencias/sprint4-junit-2026-11-09.txt`](evidencias/sprint4-junit
 ## 6. Integración con la integración continua
 
 El workflow existente `.github/workflows/junit.yml` se mantiene como puerta de calidad: dos jobs
-(`unit-tests` sin base de datos y `login-dao-tests` con servicio MariaDB 11.8) en cada push y pull
+(`unit-tests` sin base de datos y `login-dao-tests` con servicio `mysql:8.4`) en cada push y pull
 request sobre `main` y las ramas `qa/**`.
 
 El agente JaCoCo se engancha a esa misma ejecución para publicar el reporte de cobertura como

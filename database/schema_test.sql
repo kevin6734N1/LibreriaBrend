@@ -218,7 +218,7 @@ SET character_set_client = @saved_cs_client;
 /*!50001 SET @saved_col_connection     = @@collation_connection */;
 /*!50001 SET character_set_client      = utf8mb4 */;
 /*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
+/*!50001 SET collation_connection      = utf8mb4_0900_ai_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 SQL SECURITY DEFINER */
 /*!50001 VIEW `vista_clientes_resumen` AS select `c`.`id` AS `id`,`c`.`nombres` AS `nombres`,`c`.`apellidos` AS `apellidos`,`c`.`dni` AS `dni`,`c`.`email` AS `email`,`c`.`telefono` AS `telefono`,`c`.`direccion` AS `direccion`,`c`.`activo` AS `activo`,`c`.`fecha_registro` AS `fecha_registro`,count(distinct `p`.`id`) AS `total_pedidos`,coalesce(sum(case when `co`.`pedido_id` is not null then `p`.`total` else 0 end),0) AS `total_gastado` from ((`clientes` `c` left join `pedidos` `p` on(`p`.`cliente_id` = `c`.`id`)) left join `comprobantes` `co` on(`co`.`pedido_id` = `p`.`id`)) group by `c`.`id` */;
@@ -231,7 +231,7 @@ SET character_set_client = @saved_cs_client;
 /*!50001 SET @saved_col_connection     = @@collation_connection */;
 /*!50001 SET character_set_client      = utf8mb4 */;
 /*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
+/*!50001 SET collation_connection      = utf8mb4_0900_ai_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 SQL SECURITY DEFINER */
 /*!50001 VIEW `vista_top_productos` AS select `pr`.`id` AS `id`,`pr`.`nombre` AS `nombre`,sum(`pi`.`cantidad`) AS `unidades_vendidas`,sum(`pi`.`cantidad` * `pi`.`precio_unitario`) AS `ingresos_generados` from ((`pedido_items` `pi` join `productos` `pr` on(`pr`.`id` = `pi`.`producto_id`)) join `comprobantes` `co` on(`co`.`pedido_id` = `pi`.`pedido_id`)) group by `pr`.`id` order by sum(`pi`.`cantidad`) desc */;
@@ -244,7 +244,7 @@ SET character_set_client = @saved_cs_client;
 /*!50001 SET @saved_col_connection     = @@collation_connection */;
 /*!50001 SET character_set_client      = utf8mb4 */;
 /*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
+/*!50001 SET collation_connection      = utf8mb4_0900_ai_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 SQL SECURITY DEFINER */
 /*!50001 VIEW `vista_ventas_categoria` AS select `cat`.`id` AS `id`,`cat`.`nombre` AS `categoria`,sum(`pi`.`cantidad` * `pi`.`precio_unitario`) AS `ingresos` from (((`pedido_items` `pi` join `productos` `pr` on(`pr`.`id` = `pi`.`producto_id`)) join `categorias` `cat` on(`cat`.`id` = `pr`.`categoria_id`)) join `comprobantes` `co` on(`co`.`pedido_id` = `pi`.`pedido_id`)) group by `cat`.`id` */;

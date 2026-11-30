@@ -16,7 +16,7 @@ Esta carpeta reúne la documentación y las evidencias de aseguramiento de calid
 | [SEGURIDAD_REPOSITORIO.md](SEGURIDAD_REPOSITORIO.md) | Saneamiento del backup, datos sintéticos, restauración del entorno local y riesgo residual del historial público. |
 | [evidencias/](evidencias/) | Salidas crudas de JUnit, suites HTTP, CI, TDD, JMeter, JaCoCo y capturas de la demo. |
 | [../../README.md](../../README.md) | Puesta en marcha, demo local, stack, CI y limitaciones del proyecto. |
-| [../../.github/workflows/junit.yml](../../.github/workflows/junit.yml) | Workflow de integración continua con jobs unitario y DAO + MariaDB. |
+| [../../.github/workflows/junit.yml](../../.github/workflows/junit.yml) | Workflow de integración continua con jobs unitario y DAO + MySQL 8.4. |
 
 ## Competencias demostradas
 
@@ -31,7 +31,7 @@ Esta carpeta reúne la documentación y las evidencias de aseguramiento de calid
 | Pruebas de rendimiento | 10 escenarios JMeter (carga, estrés, resistencia y picos) con 275.979 muestras y percentiles p50/p95/p99, throughput y tasa de error por servicio. |
 | Cobertura instrumentada | JaCoCo 0.8.12 sobre la suite JUnit y sobre la aplicación desplegada: 57,55 % de líneas, 41,66 % de ramas y 72,60 % de métodos sobre las 41 clases de producción. |
 | Detección de defectos de concurrencia | Hallazgos QA-S4-01 (identificador de pedido no único) y QA-S4-02 (ausencia de pool de conexiones), corregidos y con prueba de regresión propia. |
-| Automatización y CI | GitHub Actions con dos jobs; MariaDB de servicio para los DAO. |
+| Automatización y CI | GitHub Actions con dos jobs; MySQL 8.4 de servicio para los DAO. |
 | Documentación y trazabilidad | Este índice, RF02, Sprint 4, registro de cambios y salidas crudas en `evidencias/`. |
 
 ## Última ejecución registrada
