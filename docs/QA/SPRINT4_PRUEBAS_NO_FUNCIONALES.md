@@ -44,6 +44,15 @@ puerto 3306).
 > arriba y **no se volvieron a medir** tras la migración; la base de carga del puerto 3310 no se
 > conservó.
 
+> **Re-medición (29/11/2026):** tras la corrección de QA-S4-03 (commit `47bfa03`), los 10
+> escenarios se volvieron a ejecutar sobre el entorno actual (MySQL 8.4.11, puerto 3306, base
+> `libreria_brenda_test` sembrada con 2.485 pedidos y 1.242 comprobantes) con planes JMeter
+> reconstruidos a partir de los parámetros documentados en §2 — los `.jmx` originales de
+> `out/jmeter/` no se conservaron y quedan ahora versionados en
+> [`evidencias/jmeter/`](evidencias/jmeter/). Resultado en §2.3: **19/19 servicios CUMPLE con
+> 0,00 % de error** (327.764 muestras). Evidencia:
+> [`evidencias/sprint4-jmeter-remedicion-2026-11-29.txt`](evidencias/sprint4-jmeter-remedicion-2026-11-29.txt).
+
 ---
 
 ## 2. Escenarios ejecutados
@@ -85,6 +94,10 @@ modo que la misma definición sirve para los cuatro tipos de prueba sin duplicar
 
 Evidencia cruda: [`evidencias/sprint4-jmeter-escenarios-2026-11-09.txt`](evidencias/sprint4-jmeter-escenarios-2026-11-09.txt).
 
+> La tabla anterior es la campaña original del 09/11/2026, medida con el defecto QA-S4-03 aún
+> presente. Tras su corrección (`47bfa03`) los 10 escenarios se re-ejecutaron el 29/11/2026
+> sobre MySQL 8.4; la tabla completa de esa re-medición está en la §2.3.
+
 ### 2.2 Lectura frente a los criterios de aceptación
 
 - **HU-01 (autenticación, p95 ≤ 800 ms con 50 concurrentes):** el escenario de carga cerró con
@@ -99,10 +112,63 @@ Evidencia cruda: [`evidencias/sprint4-jmeter-escenarios-2026-11-09.txt`](evidenc
   al minuto, por debajo del umbral de 2 minutos.
 - **HU-08 (panel de administración, p95 ≤ 1.100 ms con 15 concurrentes y estabilidad del pool):**
   el servicio de reportes cumplió con p95 de 467 ms. **Dos páginas del panel no cumplieron**
-  (`admin.jsp` y `admin-pedidos.jsp`): es el hallazgo QA-S4-03, documentado en la sección 4.
+  (`admin.jsp` y `admin-pedidos.jsp`): era el hallazgo QA-S4-03, corregido en `47bfa03` y
+  re-medido el 29/11/2026 (§2.3): ambas páginas cumplen ahora con p95 de 447 ms y 275 ms y
+  0,00 % de error.
 - **Estabilidad del pool (criterio de HU-08):** en la carga mixta de 15 minutos el percentil 95
   se estabilizó en torno a 195 ms desde el minuto 4 hasta el minuto 14, sin degradación progresiva,
   y las conexiones simultáneas al motor permanecieron acotadas por el pool durante toda la prueba.
+  En la re-medición del 29/11/2026 el pool se mantuvo acotado igualmente (37 conexiones al motor
+  con 45 hilos activos).
+
+---
+
+### 2.3 Re-medición post-corrección (29/11/2026)
+
+Campaña completa de los 10 escenarios sobre el entorno actual (MySQL 8.4.11, puerto 3306) con el
+build `47bfa03`, que corrige QA-S4-03. Los planes `.jmx` de la campaña del 09/11 no se conservaron
+(`out/` no está versionado); se reconstruyeron con los parámetros documentados en §2 y quedan
+versionados en [`evidencias/jmeter/`](evidencias/jmeter/). Por eso los tiempos absolutos no son
+comparables uno a uno con la tabla de §2.1, pero sí lo son los criterios de aceptación de cada
+historia (p95, tasa de error, throughput). La base se sembró con 2.485 pedidos y 1.242
+comprobantes (el estado de la campaña original); el checkout de hu05 añadió ~900 pedidos antes
+del hu08, que corrió con 3.385 y con 37 conexiones al motor (pool acotado).
+
+| Escenario | Servicio | Muestras | Err % | p50 | p95 | p99 | máx | rps | Criterio |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| hu01-carga | LoginServlet | 300 | 0,00 | 98 | 212 | 257 | 282 | 19 | CUMPLE |
+| hu01-estres | LoginServlet | 400 | 0,00 | 84 | 107 | 120 | 132 | 30 | CUMPLE |
+| hu01-picos | LoginServlet | 600 | 0,00 | 111 | 358 | 476 | 720 | 66 | CUMPLE |
+| hu01-resistencia | LoginServlet | 2.000 | 0,00 | 117 | 194 | 226 | 312 | 31 | CUMPLE |
+| hu03-carga | ProductoServlet | 4.000 | 0,00 | 4 | 7 | 10 | 44 | 136 | CUMPLE |
+| hu03-estres | ProductoServlet | 5.000 | 0,00 | 4 | 7 | 10 | 41 | 227 | CUMPLE |
+| hu03-picos | ProductoServlet | 5.000 | 0,00 | 4 | 7 | 10 | 46 | 346 | CUMPLE |
+| hu05-carga | PedidoServlet guardarDB | 300 | 0,00 | 30 | 60 | 77 | 119 | 19 | CUMPLE |
+| hu05-picos | PedidoServlet guardarDB | 600 | 0,00 | 22 | 72 | 147 | 172 | 79 | CUMPLE |
+| hu08-carga-mixta | LoginServlet (cliente) | 78.948 | 0,00 | 212 | 534 | 614 | 1.020 | 88 | CUMPLE |
+| hu08-carga-mixta | LoginServlet (admin) | 133 | 0,00 | 212 | 561 | 617 | 684 | 0 | CUMPLE |
+| hu08-carga-mixta | ProductoServlet | 78.929 | 0,00 | 27 | 85 | 122 | 572 | 88 | CUMPLE |
+| hu08-carga-mixta | PedidoServlet validarPromo | 78.929 | 0,00 | 52 | 147 | 194 | 804 | 88 | CUMPLE |
+| hu08-carga-mixta | clientes.jsp | 133 | 0,00 | 3 | 26 | 56 | 158 | 0 | CUMPLE |
+| hu08-carga-mixta | productos.jsp | 133 | 0,00 | 3 | 28 | 47 | 159 | 0 | CUMPLE |
+| hu08-carga-mixta | ReporteServlet | 118 | 0,00 | 404 | 605 | 632 | 731 | 0 | CUMPLE |
+| hu08-carga-mixta | admin.jsp | 133 | 0,00 | 303 | 447 | 567 | 611 | 0 | CUMPLE |
+| hu08-carga-mixta | admin-pedidos.jsp | 133 | 0,00 | 156 | 275 | 342 | 355 | 0 | CUMPLE |
+
+**Total de muestras: 327.764, 0,00 % de error en 19/19 servicios.** QA-S4-03 queda cerrado:
+`admin.jsp` pasa de 85,83 % de error y p95 de 51,3 s a 0,00 % y p95 de 447 ms, y
+`admin-pedidos.jsp` de 95,41 % y p95 de 49,4 s a 0,00 % y p95 de 275 ms, en la misma carga mixta
+de 15 minutos con 15 administradores concurrentes.
+
+La medición aislada a 1 hilo con N = 2.485 pedidos (20 iteraciones por página) confirma la
+mejora de latencia y tamaño de página:
+
+| Página | Campaña 09/11 (con defecto) | Re-medición 29/11 (corregida) |
+|---|---|---|
+| `admin.jsp` | 2.164 ms | **43 ms** de media, 98 ms máximo |
+| `admin-pedidos.jsp` | 3.880 ms y 3,86 MB de HTML | **25 ms** de media, 41 ms máximo, **36 KB** de HTML |
+
+Evidencia cruda y parámetros: [`evidencias/sprint4-jmeter-remedicion-2026-11-29.txt`](evidencias/sprint4-jmeter-remedicion-2026-11-29.txt).
 
 ---
 
@@ -177,17 +243,32 @@ sistema dejaba de atender solicitudes por un problema de recursos y no por la ca
 - **Resultado:** las conexiones simultáneas bajaron a un máximo de 21 y la latencia máxima de la
   carga mixta cayó por debajo de 1 s.
 
-### QA-S4-03 — Ausencia de paginación en el panel de pedidos (abierto)
+### QA-S4-03 — Ausencia de paginación en el panel de pedidos (corregido el 29/11/2026)
 
-`admin.jsp` y `admin-pedidos.jsp` invocan `PedidoDAO.listarTodos()`, que materializa la
+`admin.jsp` y `admin-pedidos.jsp` invocaban `PedidoDAO.listarTodos()`, que materializa la
 totalidad de los pedidos sin límite ni paginación. Con la base acumulada por la campaña (2.485
-pedidos) la medición aislada arroja 2.164 ms para `admin.jsp` y 3.880 ms para
-`admin-pedidos.jsp`, que genera además 3,86 MB de HTML. En la carga mixta de 15 minutos son las
-únicas páginas con fallos: 85,83 % y 95,41 % de error, frente al 0 % del resto de servicios. El
-resto de paneles (`clientes.jsp`, `productos.jsp`, `ReporteServlet`) se mantuvo en 0 %.
+pedidos) la medición aislada arrojaba 2.164 ms para `admin.jsp` y 3.880 ms para
+`admin-pedidos.jsp`, que generaba además 3,86 MB de HTML. En la carga mixta de 15 minutos eran
+las únicas páginas con fallos: 85,83 % y 95,41 % de error, frente al 0 % del resto de servicios.
 
-**Corrección propuesta para el Sprint 5:** limitar la consulta a una ventana de los pedidos más
-recientes y paginar el resto, en lugar de materializar el conjunto completo.
+- **Corrección (commit `47bfa03`, ciclo CICLO-1 de
+  [`ciclos-2026.md`](../ciclos-2026.md)):** paginación real con `LIMIT ?/OFFSET ?` —
+  `PedidoDAO.listarTodos()` eliminado; nuevos `contarTodos()`, `listarPagina(limite, offset)` y
+  `listarRecientes(n)` con orden `fecha DESC, id DESC` y sin leer ítems (que el panel no
+  muestra); `ComprobanteDAO.buscarPorPedidos(Collection)` consulta los comprobantes de la página
+  en un solo `IN` en lugar de abrir una conexión por pedido; `admin-pedidos.jsp` sirve páginas
+  fijas de 20 (tamaño no tomado del request, página inválida → 1, fuera de rango → última) con
+  el total real en el encabezado, y `admin.jsp` pide solo los 5 pedidos recientes más el conteo.
+- **Regresión:** `test/integration/qa-s4-03-pagination-tests.sh` — 61 comprobaciones HTTP/BD
+  (paginación 20+5, página inválida, `pageSize` ignorado, encabezado con total, 302 sin sesión),
+  congeladas con SHA-256 `fb98d5c5b91ec19a4058dbfa7e56fab45cb0da57399b8e511f7bff44d48c036a`;
+  en rojo causal antes de la corrección (40/21) y en verde después (61/61), junto con 80/80
+  HTTP de regresión y 117/117 JUnit.
+- **Resultado (re-medición del 29/11/2026, §2.3):** en la misma carga mixta de 15 minutos con
+  15 administradores, `admin.jsp` pasa de 85,83 % de error y p95 de 51,3 s a **0,00 % y p95 de
+  447 ms**, y `admin-pedidos.jsp` de 95,41 % y p95 de 49,4 s a **0,00 % y p95 de 275 ms**; la
+  medición aislada a 1 hilo con N = 2.485 pasa de 2.164/3.880 ms a **43/25 ms**, y la página
+  deja de generar 3,86 MB de HTML (36 KB por página de 20 filas).
 
 ---
 
@@ -197,7 +278,8 @@ recientes y paginar el resto, en lugar de materializar el conjunto completo.
 |---|---|
 | JUnit 5 (suite completa con base de datos) | **103/103**, 0 fallos en la corrida del 09/11; **117/117** con BD y **94/94** sin BD en el CI del 30/11/2026 (run `46339485580`) |
 | Recorrido funcional HTTP sobre la aplicación desplegada | **36/36**, 0 fallos |
-| Campaña JMeter | 281.619 muestras, 0 % de error en 16 de 18 servicios medidos |
+| Campaña JMeter (09/11/2026) | 281.619 muestras, 0 % de error en 16 de 18 servicios medidos |
+| Campaña JMeter re-medida (29/11/2026, post QA-S4-03) | **327.764 muestras, 0,00 % de error en 19/19 servicios**, más 81/81 comprobaciones HTTP del ciclo de corrección (61 de paginación + 20 de regresión del panel) |
 
 El recorrido HTTP cubre catálogo público, autenticación de cliente y administrador, registro,
 operación de carrito, checkout, consulta de pedidos propios, los cinco paneles de administración,
@@ -230,8 +312,12 @@ que la cobertura de la capa de servlets también se sostenga de forma continua.
   rango de puertos efímeros del cliente y produjo `java.net.BindException` que no corresponden a
   fallos de la aplicación. Se aplicó una espera de drenaje entre corridas. En una iteración
   posterior el generador debe ejecutarse en un equipo independiente.
-- **El criterio de paginación (QA-S4-03) no está cubierto** por los ocho escenarios de carga, por
-  lo que el hallazgo queda abierto.
+- **Los planes `.jmx` de la campaña del 09/11 no se conservaron** (vivían en `out/jmeter/`, que
+  no está versionado, y se limpiaron). La re-medición del 29/11/2026 (§2.3) usó planes
+  reconstruidos con los parámetros documentados y hoy versionados en
+  [`evidencias/jmeter/`](evidencias/jmeter/); los tiempos absolutos entre ambas campañas no son
+  comparables uno a uno, pero los criterios de aceptación de cada historia sí se evaluaron en
+  ambas. Los `.jtl` crudos de la re-medición siguen en `out/jmeter/resultados/` (sin versionar).
 - La cobertura mide el código ejecutado por la suite y por el tráfico de las pruebas; no es una
   certificación de cobertura total del producto.
 
@@ -241,10 +327,10 @@ que la cobertura de la capa de servlets también se sostenga de forma continua.
 
 | Artefacto | Ubicación |
 |---|---|
-| Planes de prueba JMeter | `out/jmeter/*.jmx` |
+| Planes de prueba JMeter (reconstruidos 29/11/2026) | `out/jmeter/*.jmx` · **versionados en** [`evidencias/jmeter/`](evidencias/jmeter/) |
 | Resultados crudos por escenario | `out/jmeter/resultados/*.jtl` |
-| Resumen consolidado de métricas | `out/jmeter/resultados/resumen.json` |
+| Resumen consolidado de métricas | `out/jmeter/resultados/resumen.json` (original no conservado; script `out/jmeter/resumen-remedicion.sh`) |
 | Datos de cobertura (CSV, XML, HTML) | `out/jacoco/report/`, `report-http/`, `report-combinado/` |
 | Informes de la suite JUnit | `out/jacoco/junit-reports-final/` |
 | Evidencia consolidada | `out/evidencias/evidencia-sprint4.json` |
-| Evidencias textuales de este documento | `docs/QA/evidencias/sprint4-*.txt` |
+| Evidencias textuales de este documento | `docs/QA/evidencias/sprint4-*.txt` (incluida la re-medición del 29/11/2026) |

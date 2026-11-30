@@ -666,7 +666,9 @@ Etapa de aseguramiento de calidad no funcional: 8 historias de usuario (HU-01 �
 
 **Hallazgo abierto:** QA-S4-03 — `admin.jsp` y `admin-pedidos.jsp` no aplican paginación y
 materializan la totalidad de los pedidos (85,83 % y 95,41 % de error en la carga mixta).
-Corrección propuesta para el Sprint 5.
+Corrección propuesta para el Sprint 5. *(Corregido el 29/11/2026, commit `47bfa03`; ver la
+entrada [QA-S4-03] de este registro y la ficha CICLO-1 de
+[`QA/ciclos-2026.md`](../ciclos-2026.md).)*
 
 **Medición ejecutada:**
 
@@ -690,6 +692,29 @@ proyecto, en el puerto 8082. Detalle en
 
 **Documentación nueva:** [`QA/SPRINT4_PRUEBAS_NO_FUNCIONALES.md`](QA/SPRINT4_PRUEBAS_NO_FUNCIONALES.md)
 y evidencias textuales en `QA/evidencias/sprint4-*`.
+
+---
+
+## [QA-S4-03] Paginación del panel de administración (2026-11-29)
+
+**Hallazgo:** `admin.jsp` y `admin-pedidos.jsp` materializaban la totalidad de los pedidos
+(`PedidoDAO.listarTodos()`), con 2 N+1 (ítems y comprobantes) y 85,83 %/95,41 % de error bajo
+carga mixta (ver la entrada del Sprint 4 más arriba).
+
+**Corrección (commit `47bfa03`, ciclo CICLO-1):** paginación `LIMIT ?/OFFSET ?` con página fija
+de 20 (`listarPagina`, `contarTodos`, `listarRecientes`), comprobantes por lote en un `IN`
+(`buscarPorPedidos`) y `admin.jsp` con los 5 pedidos recientes. Regresión:
+`test/integration/qa-s4-03-pagination-tests.sh` (61 comprobaciones HTTP/BD, congeladas con
+SHA-256 `fb98d5c5…`), junto con 80/80 HTTP de regresión y 117/117 JUnit en verde.
+
+**Re-medición JMeter (29/11/2026):** los 10 escenarios del Sprint 4 re-ejecutados sobre MySQL
+8.4.11 con planes `.jmx` reconstruidos según los parámetros documentados (los originales de
+`out/jmeter/` no se conservaron; ahora versionados en `docs/QA/evidencias/jmeter/`). Resultado:
+327.764 muestras, **0,00 % de error en 19/19 servicios**; `admin.jsp` y `admin-pedidos.jsp`
+pasan de 85,83 %/95,41 % de error a 0,00 % (p95 de 447/275 ms) y la medición aislada a 1 hilo
+con 2.485 pedidos pasa de 2.164/3.880 ms a 43/25 ms (36 KB de HTML por página frente a 3,86 MB).
+Detalle en [`QA/SPRINT4_PRUEBAS_NO_FUNCIONALES.md`](../QA/SPRINT4_PRUEBAS_NO_FUNCIONALES.md) §2.3
+y evidencia en [`QA/evidencias/sprint4-jmeter-remedicion-2026-11-29.txt`](../QA/evidencias/sprint4-jmeter-remedicion-2026-11-29.txt).
 
 ---
 

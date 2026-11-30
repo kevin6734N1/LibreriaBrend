@@ -38,7 +38,8 @@ fecha) y un párrafo de resumen ejecutivo.
   secciones *Características del Sistema* y *Arquitectura y Stack Tecnológico*
   (Java 21, Servlets/JSP, MariaDB, Tomcat 11).
 - Entorno de prueba documentado: Tomcat 11.0.26 con base de pruebas
-  `libreria_brenda_test` en Docker (MariaDB 11.8 en CI, 12.3.3 local), según
+  `libreria_brenda_test` en Docker (MySQL 8.4.11 en el puerto 3306, tanto en CI
+  como en local), según
   [SPRINT4_PRUEBAS_NO_FUNCIONALES.md](SPRINT4_PRUEBAS_NO_FUNCIONALES.md) y el README.
 - Alcance de módulos: autenticación (RF02), bloqueo por fuerza bruta (RF03),
   catálogo/carrito/cupones/despacho (regresión comercial), panel de administración
@@ -104,7 +105,10 @@ pruebas de rendimiento y reporte de defectos, divididos por sprint.
   - *Análisis estático / deuda técnica:* hallazgos QA-S4-01 (ID de pedido no único bajo
     concurrencia, corregido), QA-S4-02 (sin pool de conexiones → 15.698 sockets
     `TIME_WAIT`, corregido), QA-S4-03 (sin paginación en `admin.jsp` /
-    `admin-pedidos.jsp`, **abierto**).
+    `admin-pedidos.jsp`, **corregido el 29/11/2026** en `47bfa03` y re-medido con JMeter
+    ese mismo día: los 10 escenarios re-ejecutados sobre MySQL 8.4 cierran con
+    19/19 servicios CUMPLE y 0,00 % de error en 327.764 muestras —
+    [evidencias/sprint4-jmeter-remedicion-2026-11-29.txt](evidencias/sprint4-jmeter-remedicion-2026-11-29.txt)).
 - **Reporte de defectos:** con ID, severidad y evidencia en
   [docs/auditoria/FASE2_INFORME.md](../auditoria/FASE2_INFORME.md): R-01 IDOR de lectura
   (Crítico), R-02 fuga de mensajes JVM (Alto), R-07 sin defensa CSRF (Alto), R-03/R-06/R-08
@@ -124,8 +128,8 @@ sin resolver, tiempo promedio de respuesta).
 |---|---|---|
 | Casos de prueba exitosos (%) | **117/117** JUnit con base de datos y **94/94** sin base de datos (CI del 30/11/2026, run `46339485580`, ambos jobs en verde); 36/36 comprobaciones HTTP del Sprint 4; acumulado RF02 62/62, RF03 29/29, regresión 80/80 | ✅ Cumple |
 | Total de defectos encontrados | **13 defectos de producto en 15 hallazgos**: 7 defectos de auditoría runtime (R-01, R-02, R-03, R-04, R-06, R-07, R-08; R-05 es informativo y R-09 es trazabilidad) + 3 hallazgos del Sprint 4 (QA-S4-01/02/03) + 3 defectos TDD reales (BCrypt truncado, session fixation, respuesta HTTP en el bloqueo de RF03) | Documentados y con evidencia |
-| Defectos críticos sin resolver | **0**. R-01 (IDOR de lectura, Crítico, confirmado por HTTP) está corregido en `8d60913`: la consulta de pedidos deriva el `clienteId` de la sesión y no del parámetro; solo resta el acta de cierre. Sigue abierto QA-S4-03 (sin paginación en `admin.jsp` / `admin-pedidos.jsp`, severidad alta bajo carga), que no es de severidad crítica | ✅ Cumple |
-| Tiempo promedio de respuesta (carga) | Percentiles de los servicios medidos: login p50 66–149 ms / p95 80–276 ms; catálogo p95 5 ms; checkout p95 16 ms; carga mixta p95 73–515 ms. La evidencia no registra medias, solo percentiles. Los 51–55 s de `admin.jsp` y `admin-pedidos.jsp` **no son latencia**: son el tiempo hasta el error de respuestas con 85,83 % y 95,41 % de error y p50 de 0 ms, es decir el efecto de QA-S4-03, no una degradación de rendimiento | ⚠️ Parcial (solo por QA-S4-03) |
+| Defectos críticos sin resolver | **0**. R-01 (IDOR de lectura, Crítico, confirmado por HTTP) está corregido en `8d60913`: la consulta de pedidos deriva el `clienteId` de la sesión y no del parámetro; solo resta el acta de cierre. QA-S4-03 (paginación del panel, severidad alta bajo carga) está corregido en `47bfa03` y re-medido el 29/11/2026: 19/19 servicios CUMPLE con 0,00 % de error | ✅ Cumple |
+| Tiempo promedio de respuesta (carga) | Percentiles de los servicios medidos: login p50 66–212 ms / p95 80–561 ms; catálogo p95 5–7 ms; checkout p95 16–72 ms; carga mixta p95 85–605 ms (re-medición del 29/11/2026). La evidencia no registra medias, solo percentiles. En la campaña del 09/11 las páginas `admin.jsp` y `admin-pedidos.jsp` fallaban con 85,83 % y 95,41 % de error (efecto de QA-S4-03); corregidas, cierran con p95 de 447 ms y 275 ms y 0,00 % de error | ✅ Cumple |
 
 Cobertura instrumentada (JaCoCo 0.8.12, 41 clases): **57,55 % líneas, 41,66 % ramas,
 72,60 % métodos** combinando JUnit + tráfico HTTP real.
@@ -140,9 +144,10 @@ más urgentes.
 **En el repositorio:**
 - Existen conclusiones parciales por documento (INFORME_VALIDACION, FASE2_INFORME,
   Sprint 4), pero **no** una conclusión global consolidada del nivel de calidad.
-- Las 3 mejoras urgentes se deducen directamente de los hallazgos abiertos:
-  1. Implementar paginación en `admin.jsp` y `admin-pedidos.jsp` (QA-S4-03) — falla con
-     85,83 % y 95,41 % de error bajo carga mixta.
+- De las 3 mejoras urgentes deducidas de los hallazgos abiertos, la primera está cerrada:
+  1. ~~Implementar paginación en `admin.jsp` y `admin-pedidos.jsp` (QA-S4-03)~~ —
+     **hecha** (`47bfa03`, 29/11/2026) y re-medida: 0,00 % de error en la carga mixta
+     (19/19 servicios CUMPLE, 327.764 muestras).
   2. Añadir defensa CSRF (token + cookie `SameSite`, R-07) y observabilidad de errores
      en el contenedor (R-04).
   3. Cerrar formalmente R-01 (IDOR de lectura) con acta de verificación y prueba de
@@ -174,7 +179,7 @@ más urgentes.
 | 3. Organización con Scrum | 🟡 | Falta redactar las reglas de calidad del equipo |
 | 4. Plan de Pruebas (Backlog) | 🟡 | Falta tabla consolidada de casos de prueba |
 | 5. Ejecución por Sprints | ✅ | — |
-| 6. Resultados y Métricas | ✅ | Acta de cierre de R-01 y corrección de QA-S4-03 |
+| 6. Resultados y Métricas | ✅ | Acta de cierre de R-01 (QA-S4-03 ya corregido y re-medido) |
 | 7. Conclusiones y Recomendaciones | 🟡 | Falta conclusión global consolidada |
 | 8. Anexos | ✅ | Falta captura del tablero Scrum |
 

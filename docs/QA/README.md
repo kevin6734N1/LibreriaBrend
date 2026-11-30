@@ -85,8 +85,10 @@ LibreriaBrend es un proyecto grupal del curso **Calidad y Pruebas de Software** 
 - El Sprint 4 **sí** declara cobertura instrumentada y pruebas de carga, con su alcance y sus
   límites en [SPRINT4_PRUEBAS_NO_FUNCIONALES.md](SPRINT4_PRUEBAS_NO_FUNCIONALES.md). No se declara
   certificación de producción ni demo pública.
-- El hallazgo **QA-S4-03** (ausencia de paginación en `admin.jsp` y `admin-pedidos.jsp`) queda
-  abierto y su corrección está propuesta para el Sprint 5.
+- El hallazgo **QA-S4-03** (ausencia de paginación en `admin.jsp` y `admin-pedidos.jsp`) fue
+  corregido el 29/11/2026 (commit `47bfa03`, ciclo CICLO-1 en
+  [`../ciclos-2026.md`](../ciclos-2026.md)) y re-medido con JMeter el mismo día
+  (ver [SPRINT4_PRUEBAS_NO_FUNCIONALES.md](SPRINT4_PRUEBAS_NO_FUNCIONALES.md) §2.3).
 - El generador de carga y el servidor de aplicación se ejecutaron en el mismo equipo, lo que
   limitó la medición por el agotamiento del rango de puertos efímeros del cliente.
 - El historial antiguo de Git puede conservar datos previos al saneamiento; la situación y las
