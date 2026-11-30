@@ -1,8 +1,26 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <%@ page import="java.util.*, libreria.dao.PedidoDAO, libreria.dao.ComprobanteDAO, libreria.models.Comprobante" %>
 <%
-  List<Map<String, Object>> pedidos = new PedidoDAO().listarTodos();
+  final int TAM_PAGINA = 20; // fijo en codigo: el request nunca puede cambiarlo
+  PedidoDAO pedidoDAO = new PedidoDAO();
   ComprobanteDAO comprobanteDAO = new ComprobanteDAO();
+
+  int totalPedidos = pedidoDAO.contarTodos();
+  int totalPaginas = Math.max(1, (totalPedidos + TAM_PAGINA - 1) / TAM_PAGINA);
+
+  int pagina = 1;
+  String pageParam = request.getParameter("page");
+  if (pageParam != null) {
+    try { pagina = Integer.parseInt(pageParam.trim()); } catch (NumberFormatException e) { pagina = 1; }
+  }
+  if (pagina < 1) pagina = 1;                        // ausente/invalido/0/negativo -> 1
+  if (pagina > totalPaginas) pagina = totalPaginas;  // fuera de rango -> ultima
+
+  List<Map<String, Object>> pedidos = pedidoDAO.listarPagina(TAM_PAGINA, (pagina - 1) * TAM_PAGINA);
+
+  List<String> pedidoIds = new ArrayList<>();
+  for (Map<String, Object> p : pedidos) pedidoIds.add(String.valueOf(p.get("id")));
+  Map<String, Comprobante> comprobantes = comprobanteDAO.buscarPorPedidos(pedidoIds);
 %>
 <!DOCTYPE html>
 <html lang="es">
@@ -26,7 +44,7 @@
     <div class="topbar">
       <h2>
         <img src="images/pedidos.png" alt="">
-        Pedidos (<%= pedidos.size() %>)
+        Pedidos (<%= totalPedidos %>)
       </h2>
       <div class="topbar-right">
         <img src="images/usuario.png" style="width:28px;height:28px;" alt="">
@@ -57,7 +75,7 @@
           <% for (Map<String, Object> p : pedidos) {
                String estadoActual = String.valueOf(p.get("estado")); // PENDIENTE, CONFIRMADO, etc (mayusculas, como en la DB)
                String claseCss = estadoActual.toLowerCase();
-               Comprobante comp = comprobanteDAO.buscarPorPedido(String.valueOf(p.get("id")));
+               Comprobante comp = comprobantes.get(String.valueOf(p.get("id")));
           %>
           <tr>
             <td data-label="N° pedido"><strong><%= p.get("id") %></strong></td>

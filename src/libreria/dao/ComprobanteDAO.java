@@ -4,6 +4,9 @@ import libreria.models.Comprobante;
 import libreria.util.ConexionBD;
 
 import java.sql.*;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * ComprobanteDAO - Libreria Brenda
@@ -69,23 +72,34 @@ public class ComprobanteDAO {
         return null;
     }
 
-    /** Busca el comprobante de un pedido especifico, para mostrarlo en admin-pedidos.jsp. Usa su propia conexion. */
-    public Comprobante buscarPorPedido(String pedidoId) {
-        String sql = "SELECT c.*, a.nombre AS admin_nombre FROM comprobantes c " +
-                     "LEFT JOIN administradores a ON a.id = c.administrador_id " +
-                     "WHERE c.pedido_id = ?";
+    /**
+     * Busca los comprobantes de varios pedidos en UNA sola consulta (evita el
+     * N+1 de una conexion por pedido en admin-pedidos.jsp). Coleccion vacia
+     * -> mapa vacio sin abrir conexion.
+     */
+    public Map<String, Comprobante> buscarPorPedidos(Collection<String> pedidoIds) {
+        Map<String, Comprobante> porPedido = new HashMap<>();
+        if (pedidoIds == null || pedidoIds.isEmpty()) return porPedido;
+
+        StringBuilder sql = new StringBuilder(
+            "SELECT c.*, a.nombre AS admin_nombre FROM comprobantes c " +
+            "LEFT JOIN administradores a ON a.id = c.administrador_id " +
+            "WHERE c.pedido_id IN (");
+        for (int i = 0; i < pedidoIds.size(); i++) sql.append(i == 0 ? "?" : ", ?");
+        sql.append(")");
 
         try (Connection con = ConexionBD.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+             PreparedStatement ps = con.prepareStatement(sql.toString())) {
 
-            ps.setString(1, pedidoId);
+            int i = 1;
+            for (String pedidoId : pedidoIds) ps.setString(i++, pedidoId);
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) return mapear(rs);
+                while (rs.next()) porPedido.put(rs.getString("pedido_id"), mapear(rs));
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
-        return null;
+        return porPedido;
     }
 
     private Comprobante mapear(ResultSet rs) throws SQLException {

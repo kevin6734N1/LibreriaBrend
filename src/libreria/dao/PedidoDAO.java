@@ -124,32 +124,57 @@ public class PedidoDAO {
         return ejecutarListaPedidos(sql, clienteId, true);
     }
 
-    /** Lista TODOS los pedidos (para el panel admin). */
-    public List<Map<String, Object>> listarTodos() {
-        String sql = "SELECT p.id, c.nombres, c.apellidos, p.fecha, p.estado, p.subtotal, p.descuento, p.envio, p.total, " +
-                     "p.direccion_entrega, p.metodo_pago " +
-                     "FROM pedidos p JOIN clientes c ON c.id = p.cliente_id " +
-                     "ORDER BY p.fecha DESC";
+    private static final String SQL_PEDIDOS_ADMIN =
+        "SELECT p.id, c.nombres, c.apellidos, p.fecha, p.estado, p.subtotal, p.descuento, p.envio, p.total, " +
+        "p.direccion_entrega, p.metodo_pago " +
+        "FROM pedidos p JOIN clientes c ON c.id = p.cliente_id ";
 
-        List<Map<String, Object>> lista = new ArrayList<>();
+    /** Cuenta todos los pedidos (encabezado del panel admin, sin materializarlos). */
+    public int contarTodos() {
+        String sql = "SELECT COUNT(*) FROM pedidos";
         try (Connection con = ConexionBD.getConexion();
              PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) return rs.getInt(1);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
 
-            while (rs.next()) {
-                Map<String, Object> p = new LinkedHashMap<>();
-                p.put("id", rs.getString("id"));
-                p.put("cliente", rs.getString("nombres") + " " + rs.getString("apellidos"));
-                p.put("fecha", rs.getTimestamp("fecha"));
-                p.put("estado", rs.getString("estado"));
-                p.put("subtotal", rs.getDouble("subtotal"));
-                p.put("descuento", rs.getDouble("descuento"));
-                p.put("envio", rs.getDouble("envio"));
-                p.put("total", rs.getDouble("total"));
-                p.put("direccion", rs.getString("direccion_entrega"));
-                p.put("pago", rs.getString("metodo_pago"));
-                p.put("items", obtenerItems(con, rs.getString("id")));
-                lista.add(p);
+    /** Una pagina de pedidos para el panel admin (sin items), mas recientes primero. */
+    public List<Map<String, Object>> listarPagina(int limite, int offset) {
+        return ejecutarListaAdmin(SQL_PEDIDOS_ADMIN + "ORDER BY p.fecha DESC, p.id DESC LIMIT ? OFFSET ?", limite, offset);
+    }
+
+    /** Los ultimos pedidos para el dashboard admin (sin items). */
+    public List<Map<String, Object>> listarRecientes(int limite) {
+        return ejecutarListaAdmin(SQL_PEDIDOS_ADMIN + "ORDER BY p.fecha DESC, p.id DESC LIMIT ?", limite);
+    }
+
+    /** Mapea filas del SELECT admin SIN cargar items: el panel no los renderiza. */
+    private List<Map<String, Object>> ejecutarListaAdmin(String sql, int... params) {
+        List<Map<String, Object>> lista = new ArrayList<>();
+        try (Connection con = ConexionBD.getConexion();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            for (int i = 0; i < params.length; i++) ps.setInt(i + 1, params[i]);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Map<String, Object> p = new LinkedHashMap<>();
+                    p.put("id", rs.getString("id"));
+                    p.put("cliente", rs.getString("nombres") + " " + rs.getString("apellidos"));
+                    p.put("fecha", rs.getTimestamp("fecha"));
+                    p.put("estado", rs.getString("estado"));
+                    p.put("subtotal", rs.getDouble("subtotal"));
+                    p.put("descuento", rs.getDouble("descuento"));
+                    p.put("envio", rs.getDouble("envio"));
+                    p.put("total", rs.getDouble("total"));
+                    p.put("direccion", rs.getString("direccion_entrega"));
+                    p.put("pago", rs.getString("metodo_pago"));
+                    lista.add(p);
+                }
             }
         } catch (SQLException e) {
             e.printStackTrace();

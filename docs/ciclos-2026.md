@@ -1,0 +1,6 @@
+## CICLO-1 · 2026-11-29 · QA-S4-03 · modo D · main @ 827929c
+**Qué:** El panel admin materializaba TODOS los pedidos (aprox. 2N+1 consultas, sin paginación, 2 N+1: ítems y comprobantes). Fix: paginación real `LIMIT ?/OFFSET ?` con página fija de 20 y orden `fecha DESC, id DESC`, comprobantes por lote en una consulta `IN`, ítems fuera del panel, y `admin.jsp` con 5 recientes + conteo directo.
+**Etapas:** A rojo 40/21 causal (61 checks, paginación ausente), ROJO CAUSAL CERTIFICADO · B 61/61 paginación + 80/80 HTTP + 117/117 JUnit, VERDE REAL CERTIFICADO · B-BIS sin hallazgos ALTA/MEDIA · C CICLO CERRADO CERTIFICADO
+**Excepciones:** ninguna
+**Límites clave:** Rama de comprobantes emitidos (`buscarPorPedidos`) validada por análisis estático/compilación, no ejercitada en HTTP (BAJA) · H-06/H-07 abiertos: extractor HTML acoplado a una sola línea y URL sin `?page` cubierta solo indirectamente (BAJA) · mejora de latencia validada por contrato de consultas, no re-medida (JMeter fuera de alcance de la orden).
+**Punteros:** decisiones y evidencia en `output/ciclo-QA-S4-03/` (PLAN, `run-suite.sh`, shim `bin/mysql`, `evidencias/`: rojo-*, verde-*, baselines, `sha256-tests-congelados.txt` SHA `fb98d5c5...`, certificaciones auditor-A/B, gatekeeper-B, hallazgos atacante-1/2, reportes escritor/coder) · contrato: `output/ordenes/orden-QA-S4-03.md` §3-§4.

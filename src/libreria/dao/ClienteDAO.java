@@ -106,6 +106,19 @@ public class ClienteDAO {
         return lista;
     }
 
+    /** Cuenta todos los clientes sin materializar la vista (stat del dashboard admin). */
+    public int contarTodos() {
+        String sql = "SELECT COUNT(*) FROM clientes";
+        try (Connection con = ConexionBD.getConexion();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) return rs.getInt(1);
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
     /** Historial reciente de pedidos de un cliente, para el modal de clientes.jsp. */
     public List<PedidoResumen> listarPedidosRecientes(int clienteId, int limite) {
         List<PedidoResumen> lista = new ArrayList<>();

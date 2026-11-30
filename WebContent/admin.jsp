@@ -13,7 +13,7 @@
 
     int pedidosHoy      = statsHoy.get("pedidos")  != null ? ((Number) statsHoy.get("pedidos")).intValue()   : 0;
     double ventasHoy    = statsHoy.get("ingresos") != null ? ((Number) statsHoy.get("ingresos")).doubleValue() : 0;
-    int totalClientes   = clienteDAO.listarTodos().size();
+    int totalClientes   = clienteDAO.contarTodos();
 
     // Contar pedidos pendientes de todos los tiempos
     List<Map<String, Object>> estadosPedido = pedidoDAO.pedidosPorEstado();
@@ -26,8 +26,7 @@
     }
 
     // Ultimos 5 pedidos
-    List<Map<String, Object>> todosPedidos = pedidoDAO.listarTodos();
-    List<Map<String, Object>> recientes = todosPedidos.subList(0, Math.min(5, todosPedidos.size()));
+    List<Map<String, Object>> recientes = pedidoDAO.listarRecientes(5);
 %>
 <!DOCTYPE html>
 <html lang="es">
