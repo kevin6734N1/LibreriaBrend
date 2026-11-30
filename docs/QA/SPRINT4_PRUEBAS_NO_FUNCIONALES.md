@@ -33,7 +33,7 @@ dejando de depender de la versión portable.
 El entorno de medición está **aislado del entorno de demostración**: la campaña se ejecutó
 contra un contenedor MariaDB 11.8 propio, publicado en el puerto 3310, con su propio esquema
 `libreria_brenda_test` cargado desde `database/schema_test.sql` y `database/fixtures_test.sql`.
-Ese aislamiento evitó que las 275.979 muestras de la campaña contaminaran los datos de la
+Ese aislamiento evitó que las 281.619 muestras de la campaña contaminaran los datos de la
 aplicación y los del entorno de demostración, que viven en otro contenedor (MariaDB 12.3.3,
 puerto 3306).
 
@@ -58,7 +58,7 @@ modo que la misma definición sirve para los cuatro tipos de prueba sin duplicar
 | `hu05-checkout.jmx` | `POST /LibreriaBrend/PedidoServlet` (`accion=guardarDB`) | 25 / 100 hilos | Carga, picos |
 | `hu08-carga-mixta.jmx` | Login cliente + admin, catálogo, cupón y paneles | 30 clientes + 15 administradores | Resistencia (15 min) |
 
-**Total de muestras ejecutadas: 275.979** en 10 escenarios.
+**Total de muestras ejecutadas: 281.619** en 10 escenarios.
 
 ### 2.1 Resultados por escenario
 
@@ -195,9 +195,9 @@ recientes y paginar el resto, en lugar de materializar el conjunto completo.
 
 | Suite | Resultado |
 |---|---|
-| JUnit 5 (suite completa con base de datos) | **103/103**, 0 fallos |
+| JUnit 5 (suite completa con base de datos) | **103/103**, 0 fallos en la corrida del 09/11; **117/117** con BD y **94/94** sin BD en el CI del 30/11/2026 (run `46339485580`) |
 | Recorrido funcional HTTP sobre la aplicación desplegada | **36/36**, 0 fallos |
-| Campaña JMeter | 275.979 muestras, 0 % de error en 16 de 18 servicios medidos |
+| Campaña JMeter | 281.619 muestras, 0 % de error en 16 de 18 servicios medidos |
 
 El recorrido HTTP cubre catálogo público, autenticación de cliente y administrador, registro,
 operación de carrito, checkout, consulta de pedidos propios, los cinco paneles de administración,

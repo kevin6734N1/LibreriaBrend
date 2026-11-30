@@ -23,12 +23,12 @@ Esta carpeta reúne la documentación y las evidencias de aseguramiento de calid
 | Competencia | Dónde se evidencia |
 |---|---|
 | Diseño de casos de prueba y valores límite | Matriz de RF02, correos inválidos, 121 caracteres, precios/stock negativos y payloads malformados. |
-| JUnit 5 | 103 pruebas: 80 sin base de datos (job `unit-tests`) y las 103 con `libreria_brenda_test` (job `login-dao-tests`). |
+| JUnit 5 | **117** pruebas con `libreria_brenda_test` (job `login-dao-tests`) y **94** sin base de datos (job `unit-tests`), en verde en el CI del 30/11/2026. |
 | TDD Red–Green–Refactor | Ciclos de `ValidadorEmail`, hash BCrypt truncado, session fixation y `minutosRestantes()` de RF03 (bloqueo vencido), con salidas RED conservadas. |
 | Integración HTTP | 62 comprobaciones de RF02, 29 de RF03 (bloqueo, con precondiciones de aislamiento fatales) y 80 de regresión general. |
 | Pruebas negativas y de autorización | Acceso anónimo/cliente/admin, cuentas inactivas, roles cruzados, stock insuficiente y cancelaciones. |
 | Regresión | Suite general de carrito, pedidos, cupones, stock y permisos. |
-| Pruebas de rendimiento | 10 escenarios JMeter (carga, estrés, resistencia y picos) con 275.979 muestras y percentiles p50/p95/p99, throughput y tasa de error por servicio. |
+| Pruebas de rendimiento | 10 escenarios JMeter (carga, estrés, resistencia y picos) con 281.619 muestras y percentiles p50/p95/p99, throughput y tasa de error por servicio. |
 | Cobertura instrumentada | JaCoCo 0.8.12 sobre la suite JUnit y sobre la aplicación desplegada: 57,55 % de líneas, 41,66 % de ramas y 72,60 % de métodos sobre las 41 clases de producción. |
 | Detección de defectos de concurrencia | Hallazgos QA-S4-01 (identificador de pedido no único) y QA-S4-02 (ausencia de pool de conexiones), corregidos y con prueba de regresión propia. |
 | Automatización y CI | GitHub Actions con dos jobs; MySQL 8.4 de servicio para los DAO. |
@@ -36,8 +36,9 @@ Esta carpeta reúne la documentación y las evidencias de aseguramiento de calid
 
 ## Última ejecución registrada
 
-- **Sprint 4 — NFR (09/11/2026):** **103/103** pruebas JUnit, **36/36** comprobaciones del
-  recorrido funcional HTTP y **275.979** muestras en 10 escenarios JMeter (carga, estrés,
+- **Sprint 4 — NFR (09/11/2026):** **103/103** pruebas JUnit en la corrida del 09/11 (hoy
+  **117/117** con BD y **94/94** sin BD en el CI del 30/11/2026), **36/36** comprobaciones del
+  recorrido funcional HTTP y **281.619** muestras en 10 escenarios JMeter (carga, estrés,
   resistencia y picos). Cobertura instrumentada JaCoCo sobre las 41 clases de producción:
   **57,55 % de líneas, 41,66 % de ramas y 72,60 % de métodos**. Detalle en
   [SPRINT4_PRUEBAS_NO_FUNCIONALES.md](SPRINT4_PRUEBAS_NO_FUNCIONALES.md).
