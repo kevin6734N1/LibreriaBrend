@@ -9,8 +9,8 @@
       </jsp:include>
 --%>
 <%
-  String rolSesion = (String) session.getAttribute("rol");
-  String nombreCliente = (String) session.getAttribute("clienteNombre");
+  String rolSesion = libreria.util.Sesion.rol(session);
+  String nombreCliente = libreria.util.Sesion.nombreCliente(session);
   boolean conBusqueda = "true".equals(request.getParameter("busqueda"));
 %>
 <nav class="navbar" aria-label="Navegación principal">

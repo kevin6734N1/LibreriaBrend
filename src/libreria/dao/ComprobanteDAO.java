@@ -1,5 +1,7 @@
 package libreria.dao;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import libreria.models.Comprobante;
 import libreria.util.ConexionBD;
 
@@ -19,6 +21,8 @@ import java.util.Map;
  * parte de una transaccion mas grande que maneja quien los llama.
  */
 public class ComprobanteDAO {
+
+    private static final Logger LOG = Logger.getLogger(ComprobanteDAO.class.getName());
 
     private static final String SERIE_DEFECTO = "B001";
 
@@ -97,7 +101,7 @@ public class ComprobanteDAO {
                 while (rs.next()) porPedido.put(rs.getString("pedido_id"), mapear(rs));
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ComprobanteDAO", e);
         }
         return porPedido;
     }

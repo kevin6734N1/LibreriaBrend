@@ -1,6 +1,8 @@
 package libreria.util;
 
 import java.io.IOException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.io.PrintWriter;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -21,6 +23,8 @@ import jakarta.servlet.http.HttpServletResponse;
  * comporten igual.
  */
 public final class ProxyN8n {
+
+    private static final Logger LOG = Logger.getLogger(ProxyN8n.class.getName());
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
             // n8n no responde bien al upgrade h2c de HTTP/2 de java.net.http:
@@ -71,11 +75,11 @@ public final class ProxyN8n {
             escribirJson(resp, n8nResp.body());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            System.err.println(contexto + ": interrumpido al reenviar a n8n: " + e.getMessage());
+            LOG.log(Level.SEVERE, contexto + ": interrumpido al reenviar a n8n", e);
             resp.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
             escribirJson(resp, "{\"ok\":false,\"error\":\"Tiempo de espera agotado\"}");
         } catch (IOException e) {
-            System.err.println(contexto + ": error al reenviar a n8n (" + webhookUrl + "): " + e.getMessage());
+            LOG.log(Level.SEVERE, contexto + ": error al reenviar a n8n (" + webhookUrl + ")", e);
             resp.setStatus(HttpServletResponse.SC_BAD_GATEWAY);
             escribirJson(resp, "{\"ok\":false,\"error\":\"No se pudo contactar al asistente\"}");
         }

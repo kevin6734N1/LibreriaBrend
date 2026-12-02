@@ -12,6 +12,7 @@ import libreria.dao.ClienteDAO;
 import libreria.models.Administrador;
 import libreria.models.Cliente;
 import libreria.util.ControlIntentosLogin;
+import libreria.util.Sesion;
 import libreria.util.ValidadorEmail;
 
 /**
@@ -70,8 +71,8 @@ public class LoginServlet extends HttpServlet {
             if (cliente != null) {
                 ControlIntentosLogin.registrarExito(email);
                 HttpSession session = SesionAutenticada.iniciar(request, "cliente", email);
-                session.setAttribute("clienteEmail", email);
-                session.setAttribute("clienteNombre", cliente.getNombreCompleto());
+                session.setAttribute(Sesion.CLIENTE_EMAIL, email);
+                session.setAttribute(Sesion.CLIENTE_NOMBRE, cliente.getNombreCompleto());
                 out.print("{\"ok\":true,\"redirect\":\"index.jsp\"}");
             } else {
                 ControlIntentosLogin.registrarFallo(email);
@@ -85,7 +86,7 @@ public class LoginServlet extends HttpServlet {
             if (admin != null) {
                 ControlIntentosLogin.registrarExito(email);
                 HttpSession session = SesionAutenticada.iniciar(request, "admin", email);
-                session.setAttribute("adminNombre", admin.getNombre());
+                session.setAttribute(Sesion.ADMIN_NOMBRE, admin.getNombre());
                 out.print("{\"ok\":true,\"redirect\":\"admin.jsp\"}");
             } else {
                 ControlIntentosLogin.registrarFallo(email);

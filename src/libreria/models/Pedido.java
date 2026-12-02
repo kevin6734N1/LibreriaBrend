@@ -4,16 +4,12 @@ import java.util.Date;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
+import libreria.util.NegocioConstantes;
+
 /**
  * Modelo Pedido - Librería Brenda
  */
 public class Pedido {
-
-    /** Regla de envio (D3 del Sprint 0): gratis si (subtotal - descuento) >= 30. */
-    public static final double ENVIO_GRATIS_DESDE = 30.0;
-
-    /** Regla de envio (D3): costo fijo cuando no se alcanza el umbral. */
-    public static final double COSTO_ENVIO = 10.0;
 
     public enum Estado {
         PENDIENTE, CONFIRMADO, ENVIADO, ENTREGADO, CANCELADO
@@ -95,7 +91,7 @@ public class Pedido {
      */
     public double calcularTotal() {
         calcularSubtotal();
-        this.envio = (subtotal - descuento) >= ENVIO_GRATIS_DESDE ? 0 : COSTO_ENVIO;
+        this.envio = (subtotal - descuento) >= NegocioConstantes.ENVIO_GRATIS_DESDE ? 0 : NegocioConstantes.COSTO_ENVIO;
         this.total = subtotal - descuento + envio;
         return this.total;
     }

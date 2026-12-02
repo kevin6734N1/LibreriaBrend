@@ -19,9 +19,12 @@ import libreria.dao.StockInsuficienteException;
 import libreria.models.Administrador;
 import libreria.models.Cliente;
 import libreria.models.Pedido;
+import libreria.models.PedidoResumen;
 import libreria.models.Producto;
 import libreria.util.ConexionBD;
 import libreria.util.JsonUtil;
+import libreria.util.NegocioConstantes;
+import libreria.util.Sesion;
 
 /**
  * PedidoServlet - Librería Brenda
@@ -58,7 +61,7 @@ public class PedidoServlet extends HttpServlet {
     private Integer obtenerClienteIdDeSesion(HttpServletRequest req) {
         HttpSession session = req.getSession(false);
         if (session != null) {
-            String email = (String) session.getAttribute("clienteEmail");
+            String email = (String) session.getAttribute(Sesion.CLIENTE_EMAIL);
             if (email != null) {
                 Cliente c = new ClienteDAO().buscarPorEmail(email);
                 if (c != null) return c.getId();
@@ -212,9 +215,9 @@ public class PedidoServlet extends HttpServlet {
                 return;
             }
 
-            if (distintos.size() > 10) {
+            if (distintos.size() > NegocioConstantes.MAX_ITEMS_CARRITO) {
                 res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                out.print("{\"ok\":false,\"error\":\"El carrito supera el maximo de 10 productos distintos permitido.\"}");
+                out.print("{\"ok\":false,\"error\":\"El carrito supera el maximo de " + NegocioConstantes.MAX_ITEMS_CARRITO + " productos distintos permitido.\"}");
                 return;
             }
 
@@ -313,8 +316,8 @@ public class PedidoServlet extends HttpServlet {
     /** Busca el id del administrador logueado en la sesion actual, o null si no hay uno. */
     private Integer obtenerAdminIdDeSesion(HttpServletRequest req) {
         HttpSession session = req.getSession(false);
-        if (session != null && "admin".equals(session.getAttribute("rol"))) {
-            String email = (String) session.getAttribute("usuario");
+        if (Sesion.esAdmin(session)) {
+            String email = Sesion.email(session);
             if (email != null) {
                 Administrador admin = new AdministradorDAO().buscarPorEmail(email);
                 if (admin != null) return admin.getId();
@@ -340,57 +343,56 @@ public class PedidoServlet extends HttpServlet {
             return;
         }
 
-        List<Map<String, Object>> pedidosCliente = new PedidoDAO().listarPorCliente(clienteId);
+        List<PedidoResumen> pedidosCliente = new PedidoDAO().listarPorCliente(clienteId);
         response.getWriter().print(construirJsonPedidos(pedidosCliente));
     }
 
     @SuppressWarnings("unchecked")
-    private String construirJsonPedidos(List<Map<String, Object>> pedidos) {
+    private String construirJsonPedidos(List<PedidoResumen> pedidos) {
         SimpleDateFormat fmtFecha = new SimpleDateFormat("dd/MM/yyyy");
         SimpleDateFormat fmtHora  = new SimpleDateFormat("hh:mm a", Locale.US);
 
         StringBuilder json = new StringBuilder("[");
         for (int i = 0; i < pedidos.size(); i++) {
-            Map<String, Object> p = pedidos.get(i);
+            PedidoResumen p = pedidos.get(i);
             if (i > 0) json.append(",");
 
-            Object fechaObj = p.get("fecha");
             String fechaStr = "";
             String horaStr  = "";
-            if (fechaObj instanceof Date) {
-                fechaStr = fmtFecha.format((Date) fechaObj);
-                horaStr  = fmtHora.format((Date) fechaObj);
+            if (p.getFecha() != null) {
+                fechaStr = fmtFecha.format(p.getFecha());
+                horaStr  = fmtHora.format(p.getFecha());
             }
 
             json.append("{")
-                .append("\"id\":\"").append(JsonUtil.escapar((String) p.get("id"))).append("\",")
+                .append("\"id\":\"").append(JsonUtil.escapar(p.getId())).append("\",")
                 .append("\"fecha\":\"").append(JsonUtil.escapar(fechaStr)).append("\",")
                 .append("\"hora\":\"").append(JsonUtil.escapar(horaStr)).append("\",")
-                .append("\"estado\":\"").append(JsonUtil.escapar(capitalizar((String) p.get("estado")))).append("\",")
-                .append("\"direccion\":\"").append(JsonUtil.escapar((String) p.get("direccion"))).append("\",")
-                .append("\"pago\":\"").append(JsonUtil.escapar((String) p.get("pago"))).append("\",")
-                .append("\"subtotal\":").append(p.get("subtotal")).append(",")
-                .append("\"descuento\":").append(p.get("descuento")).append(",")
-                .append("\"envio\":").append(p.get("envio")).append(",")
-                .append("\"total\":").append(p.get("total")).append(",")
-                .append("\"items\":").append(construirJsonItems((List<Map<String, Object>>) p.get("items")))
+                .append("\"estado\":\"").append(JsonUtil.escapar(capitalizar(p.getEstado()))).append("\",")
+                .append("\"direccion\":\"").append(JsonUtil.escapar(p.getDireccion())).append("\",")
+                .append("\"pago\":\"").append(JsonUtil.escapar(p.getPago())).append("\",")
+                .append("\"subtotal\":").append(p.getSubtotal()).append(",")
+                .append("\"descuento\":").append(p.getDescuento()).append(",")
+                .append("\"envio\":").append(p.getEnvio()).append(",")
+                .append("\"total\":").append(p.getTotal()).append(",")
+                .append("\"items\":").append(construirJsonItems(p.getItems()))
                 .append("}");
         }
         json.append("]");
         return json.toString();
     }
 
-    private String construirJsonItems(List<Map<String, Object>> items) {
+    private String construirJsonItems(List<PedidoResumen.Item> items) {
         if (items == null) return "[]";
         StringBuilder json = new StringBuilder("[");
         for (int i = 0; i < items.size(); i++) {
-            Map<String, Object> it = items.get(i);
+            PedidoResumen.Item it = items.get(i);
             if (i > 0) json.append(",");
             json.append("{")
-                .append("\"nombre\":\"").append(JsonUtil.escapar((String) it.get("nombre"))).append("\",")
-                .append("\"img\":\"").append(JsonUtil.escapar((String) it.get("img"))).append("\",")
-                .append("\"qty\":").append(it.get("qty")).append(",")
-                .append("\"precio\":").append(it.get("precio"))
+                .append("\"nombre\":\"").append(JsonUtil.escapar(it.getNombre())).append("\",")
+                .append("\"img\":\"").append(JsonUtil.escapar(it.getImg())).append("\",")
+                .append("\"qty\":").append(it.getQty()).append(",")
+                .append("\"precio\":").append(it.getPrecio())
                 .append("}");
         }
         json.append("]");

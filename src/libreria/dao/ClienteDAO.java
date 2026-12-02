@@ -1,5 +1,7 @@
 package libreria.dao;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import libreria.models.Cliente;
 import libreria.models.PedidoResumen;
 import libreria.util.ConexionBD;
@@ -16,6 +18,8 @@ import java.util.List;
  * ClienteServlet (listar para clientes.jsp).
  */
 public class ClienteDAO {
+
+    private static final Logger LOG = Logger.getLogger(ClienteDAO.class.getName());
 
     /** Inserta un nuevo cliente. Retorna true si se registro correctamente. */
     public boolean registrar(Cliente c) {
@@ -39,10 +43,10 @@ public class ClienteDAO {
 
         } catch (SQLIntegrityConstraintViolationException dupe) {
             // DNI o email ya existen (columnas UNIQUE)
-            System.err.println("Cliente duplicado: " + dupe.getMessage());
+            LOG.log(Level.WARNING, "Cliente duplicado al registrar", dupe);
             return false;
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ClienteDAO", e);
             return false;
         }
     }
@@ -60,7 +64,7 @@ public class ClienteDAO {
                 if (rs.next()) return mapearCliente(rs);
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ClienteDAO", e);
         }
         return null;
     }
@@ -80,7 +84,7 @@ public class ClienteDAO {
                 }
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ClienteDAO", e);
         }
         return null;
     }
@@ -101,7 +105,7 @@ public class ClienteDAO {
                 lista.add(c);
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ClienteDAO", e);
         }
         return lista;
     }
@@ -114,7 +118,7 @@ public class ClienteDAO {
              ResultSet rs = ps.executeQuery()) {
             if (rs.next()) return rs.getInt(1);
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ClienteDAO", e);
         }
         return 0;
     }
@@ -143,7 +147,7 @@ public class ClienteDAO {
                 }
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ClienteDAO", e);
         }
         return lista;
     }
@@ -160,7 +164,7 @@ public class ClienteDAO {
             return ps.executeUpdate() == 1;
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ClienteDAO", e);
             return false;
         }
     }

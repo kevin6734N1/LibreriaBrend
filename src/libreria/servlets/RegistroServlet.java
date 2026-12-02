@@ -9,6 +9,7 @@ import java.io.PrintWriter;
 
 import libreria.dao.ClienteDAO;
 import libreria.models.Cliente;
+import libreria.util.Sesion;
 import libreria.util.ValidadorEmail;
 
 /**
@@ -84,8 +85,8 @@ public class RegistroServlet extends HttpServlet {
 
         if (registrado) {
             HttpSession session = SesionAutenticada.iniciar(request, "cliente", email);
-            session.setAttribute("clienteEmail", email);
-            session.setAttribute("clienteNombre", nombres + " " + apellidos);
+            session.setAttribute(Sesion.CLIENTE_EMAIL, email);
+            session.setAttribute(Sesion.CLIENTE_NOMBRE, nombres + " " + apellidos);
             out.print("{\"ok\":true,\"redirect\":\"index.jsp\"}");
         } else {
             out.print("{\"ok\":false,\"error\":\"El correo o DNI ya estan registrados.\"}");

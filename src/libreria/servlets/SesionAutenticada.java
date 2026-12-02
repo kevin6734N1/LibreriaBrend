@@ -1,6 +1,7 @@
 package libreria.servlets;
 
 import jakarta.servlet.http.HttpServletRequest;
+import libreria.util.Sesion;
 import jakarta.servlet.http.HttpSession;
 
 /**
@@ -15,11 +16,11 @@ import jakarta.servlet.http.HttpSession;
 final class SesionAutenticada {
 
     private static final String[] ATRIBUTOS_DE_AUTENTICACION = {
-            "usuario",
-            "rol",
-            "clienteEmail",
-            "clienteNombre",
-            "adminNombre"
+            Sesion.USUARIO,
+            Sesion.ROL,
+            Sesion.CLIENTE_EMAIL,
+            Sesion.CLIENTE_NOMBRE,
+            Sesion.ADMIN_NOMBRE
     };
 
     private SesionAutenticada() {
@@ -34,8 +35,8 @@ final class SesionAutenticada {
             session.removeAttribute(atributo);
         }
 
-        session.setAttribute("usuario", email);
-        session.setAttribute("rol", rol);
+        session.setAttribute(Sesion.USUARIO, email);
+        session.setAttribute(Sesion.ROL, rol);
         return session;
     }
 }

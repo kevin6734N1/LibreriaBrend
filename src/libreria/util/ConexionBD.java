@@ -1,5 +1,7 @@
 package libreria.util;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -49,6 +51,8 @@ import javax.sql.DataSource;
  */
 public class ConexionBD {
 
+    private static final Logger LOG = Logger.getLogger(ConexionBD.class.getName());
+
     /** Nombre del archivo de configuracion local dentro del classpath. */
     private static final String ARCHIVO_POR_DEFECTO = "db.properties";
 
@@ -82,9 +86,9 @@ public class ConexionBD {
         try {
             Class.forName(DRIVER);
         } catch (ClassNotFoundException e) {
-            System.err.println("ERROR: No se encontro el driver JDBC de MySQL.");
-            System.err.println("Verifica que mysql-connector-j-x.x.x.jar este en WEB-INF/lib");
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "No se encontro el driver JDBC de MySQL");
+            LOG.log(Level.SEVERE, "Verifica que mysql-connector-j-x.x.x.jar este en WEB-INF/lib");
+            LOG.log(Level.SEVERE, "Error de BD en ConexionBD", e);
         }
     }
 
@@ -128,7 +132,7 @@ public class ConexionBD {
         try {
             con.close();
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ConexionBD", e);
         }
     }
 
@@ -147,7 +151,7 @@ public class ConexionBD {
             if (ruta != null && !ruta.isBlank()) {
                 Path archivo = Paths.get(ruta);
                 if (!Files.isReadable(archivo)) {
-                    System.err.println("AVISO: DB_CONFIG no es legible: " + ruta);
+                    LOG.log(Level.WARNING, "DB_CONFIG no es legible: " + ruta);
                     return props;
                 }
                 entrada = Files.newInputStream(archivo);
@@ -161,7 +165,7 @@ public class ConexionBD {
                 }
             }
         } catch (IOException e) {
-            System.err.println("AVISO: no se pudo leer la configuracion de base de datos: " + e.getMessage());
+            LOG.log(Level.WARNING, "No se pudo leer la configuracion de base de datos", e);
         }
         return props;
     }

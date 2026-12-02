@@ -1,5 +1,7 @@
 package libreria.dao;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import libreria.models.Producto;
 import libreria.util.ConexionBD;
 
@@ -8,6 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ProductoDAO {
+
+    private static final Logger LOG = Logger.getLogger(ProductoDAO.class.getName());
 
     public List<Producto> listarTodos() {
 
@@ -40,7 +44,7 @@ public class ProductoDAO {
             }
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ProductoDAO", e);
         }
 
         return lista;
@@ -85,7 +89,7 @@ public class ProductoDAO {
                 if (keys.next()) return keys.getInt(1);
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ProductoDAO", e);
         }
         return -1;
     }
@@ -109,7 +113,7 @@ public class ProductoDAO {
             return ps.executeUpdate() == 1;
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ProductoDAO", e);
             return false;
         }
     }
@@ -124,7 +128,7 @@ public class ProductoDAO {
             return ps.executeUpdate() == 1;
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ProductoDAO", e);
             return false;
         }
     }
@@ -139,7 +143,7 @@ public class ProductoDAO {
             return ps.executeUpdate() == 1;
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ProductoDAO", e);
             return false;
         }
     }

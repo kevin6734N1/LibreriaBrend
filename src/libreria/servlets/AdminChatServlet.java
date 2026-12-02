@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
 import libreria.util.ProxyN8n;
+import libreria.util.Sesion;
 
 /**
  * AdminChatServlet - Libreria Brenda
@@ -38,7 +39,7 @@ public class AdminChatServlet extends HttpServlet {
         resp.setContentType("application/json;charset=UTF-8");
 
         HttpSession session = req.getSession(false);
-        if (session == null || !"admin".equals(session.getAttribute("rol"))) {
+        if (!Sesion.esAdmin(session)) {
             resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             resp.getWriter().print("{\"ok\":false,\"error\":\"Sesión de administrador requerida\"}");
             return;
