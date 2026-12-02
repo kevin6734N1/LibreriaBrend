@@ -1,29 +1,29 @@
 # Sprint 0 — Matriz de trazabilidad
 
-> HU ↔ RF ↔ Caso de uso ↔ cobertura de pruebas. La columna de tests crece en Fase 1+;
-> hoy registra lo que ya existe (RF02/RF03) y lo pendiente.
+> HU ↔ RF ↔ Caso de uso ↔ cobertura de pruebas. **Estado FINAL (tras el
+> refactor 2026, Fase 5)**: todo lo planificado en Fases 1-2 existe y corre.
 
-| HU | RF | Caso de uso | Test existente hoy | Test planificado (Fase 1/2) |
-|---|---|---|---|---|
-| HU-01 | RF-01 | CU-V-03 | — | F1: registro DAO (email/DNI únicos) |
-| HU-02 | RF-02 | CU-V-04 | `rf02-login-tests.sh`, `ClienteDAOLoginTest`, `AdministradorDAOLoginTest` | — |
-| HU-03 | RF-03 | CU-V-04 | `rf03-bloqueo-tests.sh`, `ControlIntentosLoginTest` | — |
-| HU-04 | RF-04 | CU-C-07 | humo `http-tests.sh` | — |
-| HU-05 | RF-05 | CU-V-01 | humo `http-tests.sh` | — |
-| HU-06 | RF-06 | CU-V-02 | humo `http-tests.sh` | — |
-| HU-07 | RF-13 | CU-A-02 | humo `http-tests.sh` | F1: validador producto; F2: imagen MIME |
-| HU-08 | RF-07 | CU-C-01 | — | **F1: crear con stock insuficiente → rollback total** |
-| HU-09 | RF-08 | CU-C-02 | — | **F1: cupón vigencia + límite de uso** |
-| HU-10 | RF-09 | CU-C-03 | — | **F1: checkout transaccional (pedido+stock+cupón)** |
-| HU-11 | RF-10 | CU-C-04 | — | — |
-| HU-12 | RF-11 | CU-C-05 | — | **F1: cancelar cliente → repone stock, libera cupón** |
-| HU-13 | RF-12 | CU-C-06 | — | — |
-| HU-14 | RF-16 | CU-A-01, CU-A-07 | — | F2: reportes sin datos falsos |
-| HU-15 | RF-15 | CU-A-04 | — | **F1: cambiarEstado admin ≡ cancelar cliente**; F2: Estado.valueOf + filas>0 |
-| HU-16 | RF-15, D5 | CU-A-05 | — | **F1: CONFIRMADO emite 1 comprobante, no duplica** |
-| HU-17 | RF-11 | CU-A-06 | — | **F1: cancelar admin → mismo resultado que cliente** |
-| HU-18 | RF-14 | CU-A-03 | — | — |
-| HU-19 | RF-17 | CU-V-05, CU-S-01/02 | — | caja negra (n8n externo) |
+| HU | RF | Caso de uso | Test que lo cubre (estado final) |
+|---|---|---|---|
+| HU-01 | RF-01 | CU-V-03 | RegistroServlet: límites y rechazos en humo IT-01 |
+| HU-02 | RF-02 | CU-V-04 | `rf02-login-tests.sh` (62 checks), `ClienteDAOLoginTest`, `AdministradorDAOLoginTest` |
+| HU-03 | RF-03 | CU-V-04 | `rf03-bloqueo-tests.sh` (29), `ControlIntentosLoginTest` |
+| HU-04 | RF-04 | CU-C-07 | humo `http-tests.sh` (114) |
+| HU-05 | RF-05 | CU-V-01 | humo (catálogo real, demo fuera desde F2) |
+| HU-06 | RF-06 | CU-V-02 | humo (búsqueda) |
+| HU-07 | RF-13 | CU-A-02 | humo IT-04 (CRUD con validaciones) + **IT-08 (subida de imagen con firma binaria)** |
+| HU-08 | RF-07 | CU-C-01 | **F1: `PedidoDAODineroTest` crear con stock insuficiente → rollback total**; límites de carrito en humo |
+| HU-09 | RF-08 | CU-C-02 | **F1: `CodigoPromoDAOValidarTest`** (vigencia, límite, anti-envío, vacío) |
+| HU-10 | RF-09 | CU-C-03 | **F1: `PedidoDAODineroTest`** checkout transaccional + cupón ya usado → rollback |
+| HU-11 | RF-10 | CU-C-04 | humo + **F4: `ReporteDAOTest.listarPedidos`** (DTO completo) |
+| HU-12 | RF-11 | CU-C-05 | **F1: `PedidoDAODineroTest` cancelar cliente → repone stock, libera cupón** + rechazos (ajeno, confirmado) |
+| HU-13 | RF-12 | CU-C-06 | **F4: humo IT-08** (guardar preferencia, persistencia BD, tipo inválido, anónimo sin perfil) |
+| HU-14 | RF-16 | CU-A-01, CU-A-07 | **F4: humo IT-08** (ReporteServlet 4 periodos, stats D5) + **`ReporteDAOTest`** (6 tests) |
+| HU-15 | RF-15 | CU-A-04 | **F1: cambiarEstado admin ≡ cancelar cliente (D2)** + **estado inválido/inexistente/ENVIADO rechazados**; QA-S4-03 (61) |
+| HU-16 | RF-15, D5 | CU-A-05 | **F1: CONFIRMADO emite 1 comprobante, no duplica**; stats D5 en IT-08 |
+| HU-17 | RF-11 | CU-A-06 | **F1: cancelar admin (verde desde F2)** — mismos efectos D2 que el cliente |
+| HU-18 | RF-14 | CU-A-03 | humo (directorio clientes, VIP) |
+| HU-19 | RF-17 | CU-V-05, CU-S-01/02 | **F4: humo IT-08** (chat passthrough con/sin sesión; webhook n8n verificado vivo) |
 
 Diagrama de la cadena de trazabilidad del flujo de dinero (hoy sin tests; llegan en Fase 1):
 
@@ -65,14 +65,14 @@ flowchart LR
     C05 -. "mismo caso de negocio (D2)" .- A06
 ```
 
-## Trazabilidad RNF
+## Trazabilidad RNF (estado final)
 
-| RNF | Vigilado por | Estado hoy |
+| RNF | Vigilado por | Estado |
 |---|---|---|
-| RNF-01 (BCrypt) | tests DAO login | cubierto |
-| RNF-02 (RBAC) | `rf02-login-tests.sh` | cubierto |
-| RNF-03 (XSS) | — | **Fase 2** (auditoría #1) |
-| RNF-04 (SQLi) | revisión + PreparedStatement | cubierto por convención; grep en Fase 2 |
-| RNF-05 (error-page) | — | **Fase 2** (auditoría #4) |
-| RNF-06 (rendimiento) | JMeter QA-S4-03 | referencia existe; re-medir en Fase 3 |
-| RNF-09 (dinero transaccional) | — | **Fase 1** (red de seguridad) |
+| RNF-01 (BCrypt) | tests DAO login | ✓ cubierto |
+| RNF-02 (RBAC) | `rf02-login-tests.sh` + AuthFilter | ✓ cubierto |
+| RNF-03 (XSS) | `HtmlUtilTest` + greps de auditoría de fase | ✓ cubierto |
+| RNF-04 (SQLi) | revisión + PreparedStatement en 100% de consultas | ✓ cubierto |
+| RNF-05 (error-page) | `web.xml` + error.jsp (auditor F2) | ✓ cubierto |
+| RNF-06 (rendimiento) | JMeter re-medido en F3 y F5; pool nativo JNDI | ✓ referencia vigente |
+| RNF-09 (dinero transaccional) | **F1: red completa** + logging JUL desde F4 | ✓ cubierto |

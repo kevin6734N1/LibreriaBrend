@@ -109,24 +109,27 @@ LibreriaBrend/
 │   ├── demo/                   # Datos sintéticos para demostración local
 │   └── backup/                 # Respaldo histórico saneado
 ├── docs/                       # Documentación técnica, diseño y aseguramiento de calidad
-│   ├── producto/               # Diagramas de casos de uso y reporte del panel de administración
-│   ├── QA/                     # Matrices de prueba (RF02, RF03), TDD, evidencias y reportes
+│   ├── producto/               # EL PRODUCTO: contratos del Sprint 0 y el sistema final (arquitectura y mapa)
+│   ├── QA/                     # Matrices de prueba (RF02, RF03), TDD, evidencias, JMeter y reportes
 │   ├── auditoria/              # Auditorías de seguridad, integridad y verificación de datos
-│   └── historial/              # Registro detallado de cambios y versiones
-├── lib/tomcat-11/              # APIs de Tomcat 11 para compilación en entornos desacoplados
+│   ├── academico/              # Entregables académicos del curso
+│   └── historial/              # Archivo: sprints históricos, registro de cambios y fichas de ciclos
+├── lib/                        # Jars de compilación/pruebas: Tomcat 11 (APIs) y JUnit 5 (consola)
 ├── src/libreria/               # Código fuente Java
-│   ├── dao/                    # Capa de acceso a datos (AdministradorDAO, ClienteDAO, PedidoDAO, etc.)
-│   ├── filtros/                # Filtros HTTP (AuthFilter)
-│   ├── models/                 # Entidades del modelo de negocio
-│   ├── servlets/               # Controladores HTTP (Login, Catalogo, Carrito, Pedidos, etc.)
-│   └── util/                   # Conexión JDBC, utilidades BCrypt, validadores y evaluadores
+│   ├── dao/                    # Capa de acceso a datos (PedidoDAO transaccional, ReporteDAO agregado, etc.)
+│   ├── filtros/                # Filtros HTTP (AuthFilter: RBAC por rol)
+│   ├── models/                 # Entidades y DTOs (Pedido, PedidoResumen, Reportes)
+│   ├── servlets/               # Controladores HTTP (Login, Pedido, AdminDashboard, Reporte, etc.)
+│   └── util/                   # ConexionBD (pool JNDI), HtmlUtil/JsonUtil, Sesion, ProxyN8n, constantes
 ├── test/                       # Suites de pruebas automatizadas
 │   ├── run-junit-tests.sh      # Script unificado para ejecutar pruebas unitarias y de integración
-│   ├── integration/            # Pruebas HTTP de extremo a extremo con cURL
-│   └── libreria/               # Clases de prueba JUnit 5 (unitarias, DAO, TDD, caja negra y blanca)
+│   ├── integration/            # Pruebas HTTP de extremo a extremo (header compartido en _lib.sh)
+│   └── libreria/               # Clases de prueba JUnit 5 (unitarias, DAO e integración)
 └── WebContent/                 # Recursos web del contenedor Servlet
+    ├── WEB-INF/jsp/            # Vistas del panel admin (solo servidas por AdminDashboardServlet)
+    ├── WEB-INF/jspf/          # Fragmentos compartidos: navbar del cliente y sidebar del panel
     ├── css/                    # Hojas de estilo
-    ├── js/                     # Lógica JavaScript cliente
+    ├── js/                     # Lógica JavaScript cliente (util.js: escapado compartido)
     ├── images/                 # Recursos multimedia y catálogo de productos
     ├── WEB-INF/                # Configuración privada, jspf y librerías JAR de producción
     └── *.jsp                   # Vistas JSP principales (index, login, carrito, pedidos, admin, etc.)
@@ -141,7 +144,7 @@ LibreriaBrend/
 3. **Servidor de Base de Datos:** MySQL 8.4 (contenedor Docker `libreria-brenda-mysql`, puerto 3306).
 4. **Herramientas de Terminal (opcional para scripts):** Git Bash, WSL o terminal Unix con `curl` y `bash`.
 
-> Todas las dependencias JAR de compilación y ejecución (`mysql-connector-j-9.7.0.jar`, `jbcrypt-0.4.jar`, `junit-platform-console-standalone-1.11.4.jar` y las APIs de Tomcat 11) se encuentran ya versionadas dentro del repositorio en `WebContent/WEB-INF/lib/` y `lib/tomcat-11/`, por lo que **no se requiere Maven ni Gradle** para compilar el proyecto.
+> Todas las dependencias JAR de compilación y ejecución (`mysql-connector-j-9.7.0.jar` y `jbcrypt-0.4.jar` en `WebContent/WEB-INF/lib/` — se despliegan en el WAR — y `junit-platform-console-standalone-1.11.4.jar` junto a las APIs de Tomcat 11 en `lib/` — solo compilación y pruebas) se encuentran ya versionadas dentro del repositorio, por lo que **no se requiere Maven ni Gradle** para compilar el proyecto.
 
 ---
 
@@ -274,11 +277,12 @@ DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=libreria_brenda_test \
 DB_USER=root DB_PASSWORD=tu_clave bash test/run-junit-tests.sh
 ```
 
-- **Cobertura de Casos de Negocio:**
-  - `CalculadoraMorosidadTest`: Cálculo de intereses y penalidades financieras.
-  - `EvaluadorPrestamoTest`: Cobertura de caminos (caja blanca) y clases de equivalencia (caja negra).
+- **Cobertura de Casos de Negocio** (124 pruebas JUnit):
+  - `PedidoDAODineroTest`: el flujo de dinero completo — rollback total por stock insuficiente, cancelación con reposición de stock y liberación de cupón (cliente y admin, contrato D2), comprobante único e idempotente (D5), estados inválidos rechazados (D1).
+  - `ReporteDAOTest`: stats con la regla D5 (solo ventas con comprobante), rankings y el DTO `PedidoResumen`.
+  - `CodigoPromoDAOValidarTest`: vigencia, límite de un uso por cliente y regla anti-envío (D3/D4).
   - `ControlIntentosLoginTest`: Validación de bloqueo con reloj inyectado sin retardos reales de tiempo de espera.
-  - `ValidadorEmailTest` / `ValidadorProductoTest`: Reglas de entrada y validaciones de límites.
+  - `ValidadorEmailTest` / `ValidadorProductoTest` / `HtmlUtilTest`: reglas de entrada, límites y escapado anti-XSS.
   - `ClienteDAOLoginTest` / `AdministradorDAOLoginTest`: Verificación de autenticación contra persistencia real.
 
 ---
@@ -323,7 +327,7 @@ La carpeta [`docs/`](docs/) contiene la documentación técnica y analítica det
 
 | Sección | Descripción |
 |---|---|
-| [docs/producto/](docs/producto/) | Casos de uso de negocio y reporte técnico del panel administrativo. |
+| [docs/producto/](docs/producto/) | Los contratos del negocio (Sprint 0: requisitos, HU, trazabilidad, decisiones D1-D6) y el sistema final (arquitectura y mapa del código). |
 | [docs/QA/](docs/QA/) | Índice central de aseguramiento de calidad, matrices RF02/RF03, reporte no funcional e informe del caso combinado. |
 | [docs/auditoria/](docs/auditoria/) | Informes de auditoría de datos, integridad referencial y verificaciones HTTP. |
 | [docs/historial/](docs/historial/) | Registro cronológico de cambios de la aplicación ([REGISTRO_CAMBIOS.md](docs/historial/REGISTRO_CAMBIOS.md)). |

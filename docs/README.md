@@ -7,22 +7,23 @@
 
 | Carpeta | Contenido |
 |---|---|
-| [producto/](producto/) | Análisis y diseño del sistema: diagramas de casos de uso (Sprint 1 y 2) y reporte del panel administrativo con carga de imágenes. |
-| [QA/](QA/) | Aseguramiento de calidad: sprints de pruebas (RF02, RF03, Sprint 4), caso combinado de caja negra + caja blanca (laboratorio 14), seguridad y saneamiento del repositorio, informe de validación, evidencias históricas y salidas crudas de ejecuciones. Su índice propio está en [QA/README.md](QA/README.md). |
-| [auditoria/](auditoria/) | Auditoría de Fase 2: informe, cierre con limitaciones y evidencias (base de datos, logs, requests, responses). |
-| [historial/](historial/) | Registro de cambios del proyecto y reporte de aplicación de cambios externos. |
-| [academico/](academico/) | Entregables académicos del curso: laboratorio TDD (H0007 Registrar Producto) y plantilla de pruebas unitarias. |
+| [producto/](producto/) | El QUÉ y el CÓMO actuales: contratos de negocio del [Sprint 0](producto/sprint0/) (requisitos, casos de uso, HU, trazabilidad, decisiones D1-D6) y [el sistema final](producto/sistema-final.md) (arquitectura, reglas de la casa, dónde vive cada cosa). |
+| [QA/](QA/) | Aseguramiento de calidad: sprints de pruebas (RF02, RF03, Sprint 4), caso combinado de caja negra + caja blanca, seguridad y saneamiento del repositorio, informe de validación, evidencias históricas y planes JMeter. Su índice propio está en [QA/README.md](QA/README.md). |
+| [auditoria/](auditoria/) | Auditoría de Fase 2 del desarrollo histórico: informe, cierre con limitaciones y evidencias. |
+| [historial/](historial/) | Documentación de los sprints históricos (archivo, no base): registro de cambios, diagramas de casos de uso de los Sprint 1-2, reporte del panel admin, fichas de ciclos. |
+| [academico/](academico/) | Entregables académicos del curso: laboratorio TDD y plantilla de pruebas unitarias. |
 
 ## Documentos destacados
 
+- [decisiones-negocio.md](producto/sprint0/decisiones-negocio.md) — la verdad del negocio: estados, cancelación, envío, cupones, comprobante, stock (D1-D6).
+- [sistema-final.md](producto/sistema-final.md) — cómo está armado el sistema tras el refactor y dónde tocar cada cosa.
+- [trazabilidad.md](producto/sprint0/trazabilidad.md) — HU ↔ RF ↔ caso de uso ↔ test.
 - [REGISTRO_CAMBIOS.md](historial/REGISTRO_CAMBIOS.md) — historia de cambios del proyecto, entrada por entrada.
-- [SEGURIDAD_REPOSITORIO.md](QA/SEGURIDAD_REPOSITORIO.md) — saneamiento de datos del backup, verificación ejecutada y riesgo residual del historial público.
-- [Informe del caso combinado (PDF)](QA/caso-combinado/Informe_Caso_Combinado.pdf) — laboratorio 14: prueba combinada caja negra + caja blanca con orquestación de agentes (14/14 ramas JaCoCo, 14 casos conformes).
-- [Diagramas de casos de uso](producto/Diagramas_CasosDeUso_LibreriaBrenda.md) — casos de uso de los Sprint 1 y 2.
+- [SEGURIDAD_REPOSITORIO.md](QA/SEGURIDAD_REPOSITORIO.md) — saneamiento de datos del backup y riesgo residual.
 
 ## Datos de base de datos
 
 Los scripts SQL viven en [`database/`](../database/): la demo con datos sintéticos
 (`demo/libreria_brenda_demo.sql`), el esquema y fixtures de pruebas (`schema_test.sql`,
-`fixtures_test.sql`) y el respaldo saneado del historial del proyecto
-(`backup/libreria_brenda_backup.sql`).
+`fixtures_test.sql`) y el respaldo saneado del proyecto
+(`backup/libreria_brenda_backup.sql`, importable directo en MySQL 8.4).
