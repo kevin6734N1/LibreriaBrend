@@ -9,6 +9,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
+import libreria.util.ConfigN8n;
 import libreria.util.ProxyN8n;
 import libreria.util.Sesion;
 
@@ -17,8 +18,12 @@ import libreria.util.Sesion;
  *
  * Proxy del copiloto de inventario hacia el webhook de n8n
  * (POST /webhook/chat-admin). No expone el webhook ni la X-API-Key al
- * navegador: la clave (N8N_ADMIN_API_KEY) se lee de variables de entorno y
- * se agrega al reenvio en ProxyN8n, compartido con el canal publico.
+ * navegador: la clave (N8N_ADMIN_API_KEY) se resuelve con ConfigN8n y se
+ * agrega al reenvio en ProxyN8n, compartido con el canal publico.
+ *
+ * ConfigN8n lee la clave del archivo n8n.properties ademas de las variables
+ * de entorno, de modo que el chat funciona tambien cuando Tomcat se
+ * arranca con la extension de VS Code (que no ejecuta bin/setenv.bat).
  *
  * Doble proteccion:
  *  - AuthFilter (urlPatterns) exige sesion admin antes de llegar aqui.
@@ -45,14 +50,14 @@ public class AdminChatServlet extends HttpServlet {
             return;
         }
 
-        String apiKey = System.getenv("N8N_ADMIN_API_KEY");
+        String apiKey = ConfigN8n.valor("N8N_ADMIN_API_KEY", null);
         if (apiKey == null || apiKey.isBlank()) {
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             resp.getWriter().print("{\"ok\":false,\"error\":\"Falta configurar N8N_ADMIN_API_KEY\"}");
             return;
         }
 
-        String webhookUrl = ProxyN8n.envOrDefault("N8N_ADMIN_WEBHOOK_URL",
+        String webhookUrl = ConfigN8n.valor("N8N_ADMIN_WEBHOOK_URL",
                 "http://localhost:5678/webhook/chat-admin");
         ProxyN8n.reenviar(req, resp, "AdminChatServlet", webhookUrl, apiKey);
     }

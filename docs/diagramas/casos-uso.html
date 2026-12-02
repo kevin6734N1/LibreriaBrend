@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Librería Brenda — Casos de uso</title>
+<style>
+  :root{
+    --paper:#F5F5F5; --paper-2:#EDEDED; --ink:#333333; --muted:#666666; --soft:#666666;
+    --rule:rgba(51,51,51,0.12); --rule-solid:#E0E0E0;
+    --accent:#1259C3; --accent-tint:rgba(255,230,0,0.16); --link:#0a3e8f;
+    --font-title:'Instrument Serif',Georgia,'Times New Roman',serif;
+    --font-sans:'Geist','Segoe UI',system-ui,sans-serif;
+    --font-mono:'Geist Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;padding:0 24px 48px;background:var(--paper);color:var(--ink);
+    font-family:var(--font-sans);font-size:15px;line-height:1.55;}
+  .wrap{max-width:1040px;margin:0 auto;}
+  header{padding:48px 0 24px;border-bottom:1px solid var(--rule);}
+  .eyebrow{font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:0.18em;
+    text-transform:uppercase;color:var(--accent);margin:0 0 8px;}
+  h1{font-family:var(--font-title);font-weight:400;font-size:34px;line-height:1.15;margin:0 0 8px;}
+  .subtitle{color:var(--muted);margin:0 0 20px;max-width:64ch;}
+  nav{display:flex;flex-wrap:wrap;gap:8px;}
+  nav a{font-family:var(--font-mono);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;
+    text-decoration:none;color:var(--link);border:1px solid var(--rule-solid);border-radius:6px;padding:6px 12px;}
+  nav a:hover{border-color:var(--accent);color:var(--accent);}
+  section{padding-top:40px;}
+  h2{font-family:var(--font-sans);font-weight:600;font-size:19px;margin:0 0 4px;}
+  h2 .sec{font-family:var(--font-mono);font-weight:500;font-size:11px;color:var(--accent);
+    letter-spacing:0.14em;margin-right:8px;}
+  .desc{color:var(--muted);margin:0 0 20px;max-width:72ch;font-size:14px;}
+  .diagram-container{width:100%;overflow-x:auto;}
+  .diagram-container svg{width:100%;min-width:960px;display:block;height:auto;}
+  @media print{
+    .diagram-container{overflow-x:visible;}
+    .diagram-container svg{min-width:0;}
+  }
+  .key{background:#FFFFFF;border:1px solid var(--rule);border-radius:6px;padding:14px 18px;max-width:72ch;}
+  .key ul{margin:8px 0 0;padding-left:20px;}
+  .key li{font-size:13px;color:var(--muted);margin-bottom:4px;}
+  .key code{font-family:var(--font-mono);font-size:12px;color:var(--link);}
+  footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--rule);
+    font-family:var(--font-mono);font-size:11px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Librería Brenda · Portafolio · Calidad y Pruebas de Software</p>
+  <h1>Casos de uso por actor</h1>
+  <p class="subtitle">Actores: <strong>Visitante</strong> (sin sesión), <strong>Cliente</strong>
+  (autenticado), <strong>Administrador</strong> y <strong>Sistema externo</strong> (orquestación
+  n8n). Los IDs son estables y ligan con <code>requisitos.md</code> y con la matriz de
+  trazabilidad.</p>
+  <nav>
+    <a href="#visitante-cliente">Visitante y Cliente</a>
+    <a href="#admin-n8n">Administrador y n8n</a>
+    <a href="#relaciones">Relaciones clave</a>
+  </nav>
+</header>
+
+<!-- ============ Visitante y Cliente ============ -->
+<section id="visitante-cliente">
+  <h2><span class="sec">§1</span>Visitante y Cliente</h2>
+  <p class="desc">Doce casos de uso con sus relaciones <code>«include»</code> y <code>«extend»</code>.
+  El bloqueo temporal (RF-03) extiende el registro y el login; el checkout incluye la validación
+  de cupón y los efectos de D2 en la cancelación.</p>
+  <div class="diagram-container">
+  <svg viewBox="0 0 1160 840" role="img" aria-labelledby="casos-uso-vc-title casos-uso-vc-desc" font-family="'Geist','Segoe UI',system-ui,sans-serif">
+    <title id="casos-uso-vc-title">Casos de uso de Visitante y Cliente</title>
+    <desc id="casos-uso-vc-desc">Visitante y Cliente con sus doce casos de uso y las relaciones de extensión de bloqueo e inclusión de cupón y efectos de cancelación.</desc>
+    <rect x="0" y="0" width="1160" height="840" fill="#F5F5F5"/>
+    <defs>
+      <marker id="cu-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#666666"/>
+      </marker>
+    </defs>
+
+    <!-- frontera del sistema -->
+    <rect x="260" y="36" width="844" height="768" fill="#FFFFFF" stroke="#333333" stroke-width="1" rx="6"/>
+    <text x="284" y="60" font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="11" letter-spacing="0.12em" fill="#666666">SISTEMA WEB — LIBRERÍA BRENDA</text>
+
+    <!-- asociaciones (líneas simples, antes de las cajas) -->
+    <g stroke="#999999" stroke-width="1" fill="none">
+      <path d="M 148 160 H 254 A 8 8 0 0 0 262 152 V 90 A 8 8 0 0 1 270 82 H 300"/>
+      <path d="M 148 160 H 254 A 8 8 0 0 0 262 152 V 146 A 8 8 0 0 1 270 138 H 300"/>
+      <path d="M 148 160 H 254 A 8 8 0 0 1 262 168 V 186 A 8 8 0 0 0 270 194 H 300"/>
+      <path d="M 148 160 H 254 A 8 8 0 0 1 262 168 V 242 A 8 8 0 0 0 270 250 H 300"/>
+      <path d="M 148 160 H 254 A 8 8 0 0 1 262 168 V 298 A 8 8 0 0 0 270 306 H 300"/>
+      <path d="M 148 560 H 254 A 8 8 0 0 0 262 552 V 410 A 8 8 0 0 1 270 402 H 300"/>
+      <path d="M 148 560 H 254 A 8 8 0 0 0 262 552 V 466 A 8 8 0 0 1 270 458 H 300"/>
+      <path d="M 148 560 H 254 A 8 8 0 0 0 262 552 V 522 A 8 8 0 0 1 270 514 H 300"/>
+      <path d="M 148 560 H 257 A 5 5 0 0 1 262 565 V 565 A 5 5 0 0 0 267 570 H 300"/>
+      <path d="M 148 560 H 254 A 8 8 0 0 1 262 568 V 618 A 8 8 0 0 0 270 626 H 300"/>
+      <path d="M 148 560 H 254 A 8 8 0 0 1 262 568 V 674 A 8 8 0 0 0 270 682 H 300"/>
+      <path d="M 148 560 H 254 A 8 8 0 0 1 262 568 V 730 A 8 8 0 0 0 270 738 H 300"/>
+    </g>
+
+    <!-- include / extend -->
+    <g stroke="#666666" stroke-width="1" stroke-dasharray="5,4" fill="none">
+      <path d="M 640 134 H 596 A 8 8 0 0 0 588 142 V 186 A 8 8 0 0 1 580 194 H 566" marker-end="url(#cu-arrow)"/>
+      <path d="M 640 148 H 608 A 8 8 0 0 0 600 156 V 242 A 8 8 0 0 1 592 250 H 566" marker-end="url(#cu-arrow)"/>
+      <path d="M 640 514 H 566" marker-end="url(#cu-arrow)"/>
+      <path d="M 640 626 H 566" marker-end="url(#cu-arrow)"/>
+    </g>
+
+    <!-- etiquetas de relaciones -->
+    <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" fill="#666666" text-anchor="middle">
+      <rect x="572" y="164" width="50" height="14" fill="#FFFFFF"/>
+      <text x="597" y="174">«extend»</text>
+      <rect x="584" y="228" width="50" height="14" fill="#FFFFFF"/>
+      <text x="609" y="238">«extend»</text>
+      <rect x="580" y="496" width="50" height="14" fill="#FFFFFF"/>
+      <text x="605" y="506">«include»</text>
+      <rect x="580" y="608" width="50" height="14" fill="#FFFFFF"/>
+      <text x="605" y="618">«include»</text>
+    </g>
+
+    <!-- actores -->
+    <g stroke="#333333" stroke-width="1.4" fill="none">
+      <circle cx="120" cy="106" r="12"/>
+      <line x1="120" y1="118" x2="120" y2="150"/>
+      <line x1="100" y1="128" x2="140" y2="128"/>
+      <line x1="120" y1="150" x2="106" y2="174"/>
+      <line x1="120" y1="150" x2="134" y2="174"/>
+      <circle cx="120" cy="506" r="12"/>
+      <line x1="120" y1="518" x2="120" y2="550"/>
+      <line x1="100" y1="528" x2="140" y2="528"/>
+      <line x1="120" y1="550" x2="106" y2="574"/>
+      <line x1="120" y1="550" x2="134" y2="574"/>
+    </g>
+    <g font-size="13" font-weight="600" text-anchor="middle" fill="#333333">
+      <text x="120" y="196">Visitante</text>
+      <text x="120" y="596">Cliente</text>
+    </g>
+
+    <!-- casos de uso: Visitante -->
+    <g font-size="12" font-weight="600">
+      <rect x="300" y="60" width="260" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="82" fill="#333333">CU-V-01 <tspan fill="#666666" font-weight="400">Explorar catálogo</tspan></text>
+      <rect x="300" y="116" width="260" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="138" fill="#333333">CU-V-02 <tspan fill="#666666" font-weight="400">Buscar / filtrar productos</tspan></text>
+      <rect x="300" y="172" width="260" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="194" fill="#333333">CU-V-03 <tspan fill="#666666" font-weight="400">Registrarse</tspan></text>
+      <rect x="300" y="228" width="260" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="250" fill="#333333">CU-V-04 <tspan fill="#666666" font-weight="400">Iniciar sesión</tspan></text>
+      <rect x="300" y="284" width="260" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="306" fill="#333333">CU-V-05 <tspan fill="#666666" font-weight="400">Consultar al asistente</tspan></text>
+    </g>
+
+    <!-- casos de uso: Cliente -->
+    <g font-size="12" font-weight="600">
+      <rect x="300" y="380" width="260" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="402" fill="#333333">CU-C-01 <tspan fill="#666666" font-weight="400">Gestionar carrito</tspan></text>
+      <rect x="300" y="436" width="260" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="458" fill="#333333">CU-C-02 <tspan fill="#666666" font-weight="400">Aplicar cupón</tspan></text>
+      <rect x="300" y="492" width="260" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="514" fill="#333333">CU-C-03 <tspan fill="#666666" font-weight="400">Confirmar pedido</tspan></text>
+      <rect x="300" y="548" width="260" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="570" fill="#333333">CU-C-04 <tspan fill="#666666" font-weight="400">Ver historial de pedidos</tspan></text>
+      <rect x="300" y="604" width="260" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="626" fill="#333333">CU-C-05 <tspan fill="#666666" font-weight="400">Cancelar pedido pendiente</tspan></text>
+      <rect x="300" y="660" width="260" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="682" fill="#333333">CU-C-06 <tspan fill="#666666" font-weight="400">Configurar accesibilidad</tspan></text>
+      <rect x="300" y="716" width="260" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="738" fill="#333333">CU-C-07 <tspan fill="#666666" font-weight="400">Cerrar sesión</tspan></text>
+    </g>
+
+    <!-- extensiones / inclusiones -->
+    <g font-size="11" font-weight="600">
+      <rect x="640" y="110" width="300" height="48" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="656" y="132" fill="#333333">Bloquear 2 min tras 5 intentos</text>
+      <text x="656" y="148" font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" font-weight="400" fill="#666666">RF-03</text>
+      <rect x="640" y="490" width="300" height="48" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="656" y="512" fill="#333333">Reservar stock, ítems y cupón</text>
+      <text x="656" y="528" font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" font-weight="400" fill="#666666">en una transacción · D6</text>
+      <rect x="640" y="602" width="300" height="48" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="656" y="624" fill="#333333">Repone stock, libera cupón,</text>
+      <text x="656" y="640" font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" font-weight="400" fill="#666666">anula comprobante · D2</text>
+    </g>
+  </svg>
+  </div>
+</section>
+
+<!-- ============ Administrador y n8n ============ -->
+<section id="admin-n8n">
+  <h2><span class="sec">§2</span>Administrador y Sistema externo (n8n)</h2>
+  <p class="desc">Ocho casos de uso del panel de administración y dos del orquestador externo.
+  Despachar pedidos incluye la emisión de comprobante; cancelar incluye los efectos completos
+  de D2.</p>
+  <div class="diagram-container">
+  <svg viewBox="0 0 1120 760" role="img" aria-labelledby="casos-uso-an-title casos-uso-an-desc" font-family="'Geist','Segoe UI',system-ui,sans-serif">
+    <title id="casos-uso-an-title">Casos de uso de Administrador y sistema externo n8n</title>
+    <desc id="casos-uso-an-desc">Administrador con sus ocho casos de panel, el sistema n8n con los canales de chat, y las inclusiones de comprobante y efectos D2.</desc>
+    <rect x="0" y="0" width="1120" height="760" fill="#F5F5F5"/>
+    <rect x="260" y="36" width="824" height="688" fill="#FFFFFF" stroke="#333333" stroke-width="1" rx="6"/>
+    <text x="284" y="60" font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="11" letter-spacing="0.12em" fill="#666666">SISTEMA WEB — LIBRERÍA BRENDA</text>
+
+    <g stroke="#999999" stroke-width="1" fill="none">
+      <path d="M 148 290 H 254 A 8 8 0 0 0 262 282 V 114 A 8 8 0 0 1 270 106 H 300"/>
+      <path d="M 148 290 H 254 A 8 8 0 0 0 262 282 V 170 A 8 8 0 0 1 270 162 H 300"/>
+      <path d="M 148 290 H 254 A 8 8 0 0 0 262 282 V 226 A 8 8 0 0 1 270 218 H 300"/>
+      <path d="M 148 290 H 254 A 8 8 0 0 0 262 282 V 282 A 8 8 0 0 1 270 274 H 300"/>
+      <path d="M 148 290 H 254 A 8 8 0 0 1 262 298 V 322 A 8 8 0 0 0 270 330 H 300"/>
+      <path d="M 148 290 H 254 A 8 8 0 0 1 262 298 V 378 A 8 8 0 0 0 270 386 H 300"/>
+      <path d="M 148 290 H 254 A 8 8 0 0 1 262 298 V 434 A 8 8 0 0 0 270 442 H 300"/>
+      <path d="M 148 290 H 254 A 8 8 0 0 1 262 298 V 490 A 8 8 0 0 0 270 498 H 300"/>
+      <path d="M 148 610 H 254 A 8 8 0 0 0 262 602 V 590 A 8 8 0 0 1 270 582 H 300"/>
+      <path d="M 148 610 H 254 A 8 8 0 0 1 262 618 V 630 A 8 8 0 0 0 270 638 H 300"/>
+    </g>
+
+    <g stroke="#666666" stroke-width="1" stroke-dasharray="5,4" fill="none">
+      <path d="M 620 274 H 636 A 8 8 0 0 1 644 282 V 322 A 8 8 0 0 1 636 330 H 626" marker-end="url(#cu-arrow)"/>
+      <path d="M 620 386 H 680" marker-end="url(#cu-arrow)"/>
+    </g>
+    <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" fill="#666666" text-anchor="middle">
+      <rect x="626" y="294" width="48" height="14" fill="#FFFFFF"/>
+      <text x="650" y="304">«include»</text>
+      <rect x="626" y="368" width="48" height="14" fill="#FFFFFF"/>
+      <text x="650" y="378">«include»</text>
+    </g>
+
+    <g stroke="#333333" stroke-width="1.4" fill="none">
+      <circle cx="120" cy="236" r="12"/>
+      <line x1="120" y1="248" x2="120" y2="280"/>
+      <line x1="100" y1="258" x2="140" y2="258"/>
+      <line x1="120" y1="280" x2="106" y2="304"/>
+      <line x1="120" y1="280" x2="134" y2="304"/>
+      <circle cx="120" cy="556" r="12"/>
+      <line x1="120" y1="568" x2="120" y2="600"/>
+      <line x1="100" y1="578" x2="140" y2="578"/>
+      <line x1="120" y1="600" x2="106" y2="624"/>
+      <line x1="120" y1="600" x2="134" y2="624"/>
+    </g>
+    <g font-size="13" font-weight="600" text-anchor="middle" fill="#333333">
+      <text x="120" y="326">Administrador</text>
+      <text x="120" y="646">Sistema externo n8n</text>
+    </g>
+
+    <g font-size="12" font-weight="600">
+      <rect x="300" y="84" width="320" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="106" fill="#333333">CU-A-01 <tspan fill="#666666" font-weight="400">Ver dashboard</tspan></text>
+      <rect x="300" y="140" width="320" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="162" fill="#333333">CU-A-02 <tspan fill="#666666" font-weight="400">Gestionar productos</tspan></text>
+      <rect x="300" y="196" width="320" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="218" fill="#333333">CU-A-03 <tspan fill="#666666" font-weight="400">Directorio de clientes</tspan></text>
+      <rect x="300" y="252" width="320" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="274" fill="#333333">CU-A-04 <tspan fill="#666666" font-weight="400">Despachar pedidos</tspan></text>
+      <rect x="300" y="308" width="320" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="330" fill="#333333">CU-A-05 <tspan fill="#666666" font-weight="400">Emitir comprobante</tspan></text>
+      <rect x="300" y="364" width="320" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="386" fill="#333333">CU-A-06 <tspan fill="#666666" font-weight="400">Cancelar pedido</tspan></text>
+      <rect x="300" y="420" width="320" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="442" fill="#333333">CU-A-07 <tspan fill="#666666" font-weight="400">Consultar reportes</tspan></text>
+      <rect x="300" y="476" width="320" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="316" y="498" fill="#333333">CU-A-08 <tspan fill="#666666" font-weight="400">Chat de soporte</tspan></text>
+      <rect x="300" y="560" width="320" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1" stroke-dasharray="5,4"/>
+      <text x="316" y="582" fill="#333333">CU-S-01 <tspan fill="#666666" font-weight="400">Responder consultas del chat</tspan></text>
+      <rect x="300" y="616" width="320" height="44" rx="22" fill="#FFFFFF" stroke="#333333" stroke-width="1" stroke-dasharray="5,4"/>
+      <text x="316" y="638" fill="#333333">CU-S-02 <tspan fill="#666666" font-weight="400">Asistir al panel admin</tspan></text>
+    </g>
+
+    <g font-size="11" font-weight="600">
+      <rect x="680" y="360" width="300" height="52" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="696" y="382" fill="#333333">Efectos completos de D2:</text>
+      <text x="696" y="400" font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" font-weight="400" fill="#666666">stock, cupón y comprobante</text>
+    </g>
+  </svg>
+  </div>
+  <p class="desc" style="margin-top:12px">Los casos <code>CU-S-01</code> y <code>CU-S-02</code> se
+  dibujan con borde punteado: son caja negra — el sistema solo ve los proxies HTTP propios.</p>
+</section>
+
+<!-- ============ Relaciones clave ============ -->
+<section id="relaciones">
+  <h2><span class="sec">§3</span>Relaciones clave</h2>
+  <div class="key">
+    <ul>
+      <li><code>CU-V-03</code> (registrarse) y <code>CU-V-04</code> (login) <strong>extienden</strong> el bloqueo temporal (RF-03).</li>
+      <li><code>CU-C-03</code> (checkout) <strong>incluye</strong> la validación de cupón (<code>CU-C-02</code>) cuando hay código.</li>
+      <li><code>CU-A-04</code> (despachar) <strong>incluye</strong> la emisión de comprobante (<code>CU-A-05</code>) al pasar a venta confirmada.</li>
+      <li><code>CU-C-05</code> y <code>CU-A-06</code> son <strong>el mismo caso de negocio</strong> (cancelación transaccional), con distinto permiso de estado (D2).</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  Fuente: docs/producto/casos-uso.md · Requisitos: docs/producto/requisitos.md ·
+  Archivo autocontenido, sin dependencias de red.
+</footer>
+
+</div>
+</body>
+</html>

@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
+import libreria.util.ConfigN8n;
 import libreria.util.ProxyN8n;
 
 /**
@@ -15,9 +16,8 @@ import libreria.util.ProxyN8n;
  *
  * Proxy publico del chat de tienda hacia el webhook de n8n
  * (POST /webhook/chat-tienda). El navegador nunca habla directo con n8n:
- * aqui se resuelve la URL de destino (variable de entorno
- * N8N_TIENDA_WEBHOOK_URL) y el reenvio lo hace ProxyN8n, compartido con el
- * canal admin.
+ * aqui se resuelve la URL de destino (N8N_TIENDA_WEBHOOK_URL, via
+ * ConfigN8n) y el reenvio lo hace ProxyN8n, compartido con el canal admin.
  *
  * Recibe JSON { sessionId, message } y reenvia el cuerpo tal cual.
  */
@@ -31,7 +31,7 @@ public class ChatTiendaServlet extends HttpServlet {
             throws ServletException, IOException {
 
         req.setCharacterEncoding("UTF-8");
-        String webhookUrl = ProxyN8n.envOrDefault("N8N_TIENDA_WEBHOOK_URL",
+        String webhookUrl = ConfigN8n.valor("N8N_TIENDA_WEBHOOK_URL",
                 "http://localhost:5678/webhook/chat-tienda");
         ProxyN8n.reenviar(req, resp, "ChatTiendaServlet", webhookUrl, null);
     }

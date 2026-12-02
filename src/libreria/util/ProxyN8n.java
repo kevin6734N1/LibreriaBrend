@@ -85,12 +85,6 @@ public final class ProxyN8n {
         }
     }
 
-    /** Variable de entorno o valor por defecto (sin espacios). */
-    public static String envOrDefault(String key, String fallback) {
-        String val = System.getenv(key);
-        return (val != null && !val.isBlank()) ? val.trim() : fallback;
-    }
-
     private static void escribirJson(HttpServletResponse resp, String json) throws IOException {
         try (PrintWriter out = resp.getWriter()) {
             out.print(json);

@@ -20,13 +20,13 @@ catalina.out
 localhost.*.log
 hs_err_pid*.log
 *.hprof
-# Excepción: la evidencia textual de la auditoría vive en evidencias/logs/
-!docs/auditoria/evidencias/logs/
-!docs/auditoria/evidencias/logs/**
 
 # --- Configuración local con credenciales ---
 # La plantilla db.properties.example SÍ se versiona; las credenciales reales no.
 WebContent/WEB-INF/db.properties
+# Igual que db.properties: la plantilla n8n.properties.example se versiona,
+# el archivo real con la X-API-Key del copiloto admin nunca.
+WebContent/WEB-INF/n8n.properties
 *.env
 .env
 .env.*

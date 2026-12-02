@@ -1,0 +1,25 @@
+# ============================================================
+# Configuracion local del copiloto n8n - Libreria Brenda
+#
+# Copia este archivo como n8n.properties (misma carpeta) y ajusta
+# los valores de tu entorno. n8n.properties NO se versiona.
+#
+# Prioridad: propiedad del sistema (-DN8N_ADMIN_API_KEY=...) >
+# variable de entorno (N8N_ADMIN_API_KEY) > este archivo > valor
+# por defecto.
+#
+# N8N_ADMIN_API_KEY es la clave que el workflow de administracion de
+# n8n exige en la cabecera X-API-Key. Se la configura en n8n (Settings
+# > n8n API > ...) o en la credencial httpHeaderAuth "Admin Chat API
+# Key" del workflow, y debe coincidir EXACTAMENTE.
+#
+# La clave real jamas se escribe en este archivo de ejemplo ni en
+# ningun archivo versionado del repositorio.
+# ============================================================
+
+# Clave del webhook de administracion (canal admin).
+N8N_ADMIN_API_KEY=cambia_esta_clave
+
+# Opcionales: si no se fijan, se usan los webhooks locales por defecto.
+#N8N_TIENDA_WEBHOOK_URL=http://localhost:5678/webhook/chat-tienda
+#N8N_ADMIN_WEBHOOK_URL=http://localhost:5678/webhook/chat-admin

@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Librería Brenda — Decisiones de negocio</title>
+<style>
+  :root{
+    --paper:#F5F5F5; --paper-2:#EDEDED; --ink:#333333; --muted:#666666; --soft:#666666;
+    --rule:rgba(51,51,51,0.12); --rule-solid:#E0E0E0;
+    --accent:#1259C3; --accent-tint:rgba(255,230,0,0.16); --link:#0a3e8f;
+    --font-title:'Instrument Serif',Georgia,'Times New Roman',serif;
+    --font-sans:'Geist','Segoe UI',system-ui,sans-serif;
+    --font-mono:'Geist Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;padding:0 24px 48px;background:var(--paper);color:var(--ink);
+    font-family:var(--font-sans);font-size:15px;line-height:1.55;}
+  .wrap{max-width:1040px;margin:0 auto;}
+  header{padding:48px 0 24px;border-bottom:1px solid var(--rule);}
+  .eyebrow{font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:0.18em;
+    text-transform:uppercase;color:var(--accent);margin:0 0 8px;}
+  h1{font-family:var(--font-title);font-weight:400;font-size:34px;line-height:1.15;margin:0 0 8px;}
+  .subtitle{color:var(--muted);margin:0 0 20px;max-width:64ch;}
+  nav{display:flex;flex-wrap:wrap;gap:8px;}
+  nav a{font-family:var(--font-mono);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;
+    text-decoration:none;color:var(--link);border:1px solid var(--rule-solid);border-radius:6px;padding:6px 12px;}
+  nav a:hover{border-color:var(--accent);color:var(--accent);}
+  section{padding-top:40px;}
+  h2{font-family:var(--font-sans);font-weight:600;font-size:19px;margin:0 0 4px;}
+  h2 .sec{font-family:var(--font-mono);font-weight:500;font-size:11px;color:var(--accent);
+    letter-spacing:0.14em;margin-right:8px;}
+  .desc{color:var(--muted);margin:0 0 20px;max-width:72ch;font-size:14px;}
+  .diagram-container{width:100%;overflow-x:auto;}
+  .diagram-container svg{width:100%;min-width:960px;display:block;height:auto;}
+  @media print{
+    .diagram-container{overflow-x:visible;}
+    .diagram-container svg{min-width:0;}
+  }
+  .cards{display:grid;grid-template-columns:1.1fr 1fr 1fr 0.9fr;gap:16px;}
+  @media (max-width:860px){.cards{grid-template-columns:1fr 1fr;}}
+  @media (max-width:560px){.cards{grid-template-columns:1fr;}}
+  .card{background:#FFFFFF;border:1px solid var(--rule);border-radius:6px;padding:16px 18px;}
+  .card .eyebrow{margin:0 0 10px;}
+  .card h3{font-size:15px;font-weight:600;margin:0 0 6px;}
+  .card .big{font-family:var(--font-mono);font-size:22px;font-weight:500;color:var(--ink);margin:0 0 8px;}
+  .card p{font-size:13px;color:var(--muted);margin:0;}
+  table.const{width:100%;border-collapse:collapse;background:#FFFFFF;border:1px solid var(--rule);
+    border-radius:6px;overflow:hidden;}
+  table.const th,table.const td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule);font-size:13px;}
+  table.const th{font-family:var(--font-mono);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;
+    color:var(--muted);font-weight:500;}
+  table.const tr:last-child td{border-bottom:none;}
+  td.const-name{font-family:var(--font-mono);color:var(--link);white-space:nowrap;}
+  td.const-val{font-family:var(--font-mono);text-align:right;white-space:nowrap;}
+  .callout{font-family:var(--font-title);font-style:italic;font-size:17px;color:var(--ink);
+    max-width:60ch;margin:20px 0 0;}
+  footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--rule);
+    font-family:var(--font-mono);font-size:11px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Librería Brenda · Portafolio · Calidad y Pruebas de Software</p>
+  <h1>Decisiones de negocio</h1>
+  <p class="subtitle">Versión visual del documento que <strong>decide</strong> el comportamiento del
+  sistema (<code>docs/producto/decisiones.md</code>). Donde el código difiera, gana este documento
+  y la brecha es un bug.</p>
+  <nav>
+    <a href="#d1">D1 · Máquina de estados</a>
+    <a href="#reglas">D3–D6 · Reglas</a>
+    <a href="#constantes">Constantes</a>
+    <a href="arquitectura.html">Diagramas de arquitectura</a>
+  </nav>
+</header>
+
+<!-- ============ D1 · Máquina de estados ============ -->
+<section id="d1">
+  <h2><span class="sec">D1</span>Ciclo de vida de un pedido</h2>
+  <p class="desc">Transiciones permitidas (y solo estas), con quién dispara cada una. Todo cambio
+  de estado se valida contra el enum <code>Estado</code>; un valor no reconocido se rechaza.</p>
+  <div class="diagram-container">
+  <svg viewBox="0 0 1080 640" role="img" aria-labelledby="decisiones-title decisiones-desc" font-family="'Geist','Segoe UI',system-ui,sans-serif">
+    <title id="decisiones-title">D1 — Máquina de estados del pedido</title>
+    <desc id="decisiones-desc">Estados PENDIENTE, CONFIRMADO, ENVIADO, ENTREGADO y CANCELADO con las transiciones permitidas y el actor que dispara cada una.</desc>
+    <rect x="0" y="0" width="1080" height="640" fill="#F5F5F5"/>
+    <defs>
+      <marker id="decisiones-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#666666"/>
+      </marker>
+      <marker id="decisiones-arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#1259C3"/>
+      </marker>
+    </defs>
+
+    <!-- flechas (antes de las cajas) -->
+    <g stroke="#666666" stroke-width="1.2" fill="none">
+      <line x1="48" y1="160" x2="79" y2="160" marker-end="url(#decisiones-arrow)"/>
+      <line x1="255" y1="160" x2="329" y2="160" marker-end="url(#decisiones-arrow)"/>
+      <line x1="505" y1="160" x2="579" y2="160" marker-end="url(#decisiones-arrow)"/>
+      <line x1="755" y1="160" x2="829" y2="160" marker-end="url(#decisiones-arrow)"/>
+      <line x1="1005" y1="160" x2="1020" y2="160" marker-end="url(#decisiones-arrow)"/>
+      <line x1="505" y1="420" x2="534" y2="420" marker-end="url(#decisiones-arrow)"/>
+      <path d="M 170 188 V 404 A 8 8 0 0 0 178 412 H 329" marker-end="url(#decisiones-arrow)"/>
+      <line x1="420" y1="188" x2="420" y2="386" marker-end="url(#decisiones-arrow-accent)" stroke="#1259C3"/>
+    </g>
+    <!-- inicio -->
+    <circle cx="34" cy="160" r="8" fill="#333333"/>
+
+    <!-- etiquetas sobre máscara -->
+    <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="11" letter-spacing="0.04em">
+      <g>
+        <rect x="56" y="170" width="44" height="16" fill="#F5F5F5"/>
+        <text x="78" y="182" fill="#666666" text-anchor="middle">RF-09</text>
+      </g>
+      <g>
+        <rect x="248" y="132" width="90" height="16" fill="#F5F5F5"/>
+        <text x="293" y="144" fill="#333333" text-anchor="middle" font-weight="600">confirmar venta</text>
+        <rect x="256" y="170" width="74" height="14" fill="#F5F5F5"/>
+        <text x="293" y="181" fill="#666666" text-anchor="middle">Administrador</text>
+      </g>
+      <g>
+        <rect x="498" y="132" width="64" height="16" fill="#F5F5F5"/>
+        <text x="530" y="144" fill="#333333" text-anchor="middle" font-weight="600">despachar</text>
+        <rect x="501" y="170" width="58" height="14" fill="#F5F5F5"/>
+        <text x="530" y="181" fill="#666666" text-anchor="middle">Administrador</text>
+      </g>
+      <g>
+        <rect x="748" y="132" width="80" height="16" fill="#F5F5F5"/>
+        <text x="788" y="144" fill="#333333" text-anchor="middle" font-weight="600">marcar entrega</text>
+        <rect x="763" y="170" width="58" height="14" fill="#F5F5F5"/>
+        <text x="792" y="181" fill="#666666" text-anchor="middle">Administrador</text>
+      </g>
+      <g>
+        <rect x="120" y="300" width="96" height="16" fill="#F5F5F5"/>
+        <text x="124" y="312" fill="#333333" font-weight="600">cancelar</text>
+        <rect x="120" y="320" width="150" height="14" fill="#F5F5F5"/>
+        <text x="124" y="331" fill="#666666">Cliente o Administrador</text>
+      </g>
+      <g>
+        <rect x="432" y="270" width="60" height="16" fill="#F5F5F5"/>
+        <text x="436" y="282" fill="#333333" font-weight="600">cancelar</text>
+        <rect x="432" y="290" width="120" height="16" fill="#F5F5F5"/>
+        <text x="436" y="302" fill="#1259C3" font-weight="600">Solo Administrador</text>
+      </g>
+    </g>
+
+    <!-- estados -->
+    <g font-size="14" font-weight="600" text-anchor="middle">
+      <rect x="85" y="132" width="170" height="56" rx="28" fill="#FFFFFF" stroke="#333333" stroke-width="1.2"/>
+      <text x="170" y="165" fill="#333333">PENDIENTE</text>
+
+      <rect x="335" y="132" width="170" height="56" rx="28" fill="#FFFFFF" stroke="#333333" stroke-width="1.2"/>
+      <text x="420" y="165" fill="#333333">CONFIRMADO</text>
+
+      <rect x="585" y="132" width="170" height="56" rx="28" fill="#FFFFFF" stroke="#333333" stroke-width="1.2"/>
+      <text x="670" y="165" fill="#333333">ENVIADO</text>
+
+      <rect x="835" y="132" width="170" height="56" rx="28" fill="#FFFFFF" stroke="#333333" stroke-width="1.2"/>
+      <text x="920" y="165" fill="#333333">ENTREGADO</text>
+
+      <rect x="335" y="392" width="170" height="56" rx="28" fill="rgba(255,230,0,0.16)" stroke="#1259C3" stroke-width="1.2"/>
+      <text x="420" y="425" fill="#333333">CANCELADO</text>
+    </g>
+
+    <!-- finales -->
+    <g stroke="#333333" fill="none">
+      <circle cx="1038" cy="160" r="13" stroke-width="1.2"/>
+      <circle cx="1038" cy="160" r="7" fill="#333333" stroke="none"/>
+      <circle cx="552" cy="420" r="13" stroke-width="1.2"/>
+      <circle cx="552" cy="420" r="7" fill="#333333" stroke="none"/>
+    </g>
+
+    <!-- reglas -->
+    <g font-family="'Instrument Serif',Georgia,serif" font-style="italic" font-size="15" fill="#333333">
+      <rect x="700" y="400" width="330" height="24" fill="#F5F5F5"/>
+      <text x="700" y="416">ENVIADO y ENTREGADO no se cancelan:</text>
+      <text x="700" y="436">la mercadería ya salió.</text>
+      <rect x="700" y="500" width="340" height="24" fill="#F5F5F5"/>
+      <text x="700" y="516">Sin retrocesos. Omitir un estado intermedio</text>
+      <text x="700" y="536">hacia adelante es válido; lo prohibido es</text>
+      <text x="700" y="556">cancelar tarde y retroceder.</text>
+    </g>
+    <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="11" fill="#666666">
+      <rect x="120" y="470" width="300" height="34" fill="#F5F5F5"/>
+      <text x="120" y="484">CANCELAR es transaccional (D2): repone</text>
+      <text x="120" y="500">stock, libera cupón, anula comprobante.</text>
+    </g>
+  </svg>
+  </div>
+</section>
+
+<!-- ============ D3–D6 · Reglas ============ -->
+<section id="reglas">
+  <h2><span class="sec">D3–D6</span>Reglas de negocio</h2>
+  <p class="desc">Cada decisión esencial del dinero y del catálogo, con su constante nombrada.
+  D2 (cancelación transaccional) está integrado en la máquina de estados y en
+  <code>PedidoDAO</code>: un solo método transaccional para cliente y admin.</p>
+  <div class="cards">
+    <div class="card">
+      <p class="eyebrow">D3 · Envío</p>
+      <p class="big">S/ 30.00</p>
+      <h3>Umbral de envío gratis</h3>
+      <p>Medido sobre <code>subtotal − descuento</code>. Bajo el umbral: <strong>S/ 10.00</strong>.
+      Si el cupón deja el neto por debajo de S/ 30, el cupón se rechaza (anti-abuso).</p>
+    </div>
+    <div class="card">
+      <p class="eyebrow">D4 · Cupones</p>
+      <p class="big">1 uso / cliente</p>
+      <h3>Código promocional</h3>
+      <p><code>PORCENTAJE</code> (1–100 %) o <code>MONTO_FIJO</code> (≤ subtotal). Vigencia
+      inclusive, zona <code>America/Lima</code>. El uso se registra en la misma transacción
+      del pedido; si el pedido falla, el cupón no se consume.</p>
+    </div>
+    <div class="card">
+      <p class="eyebrow">D5 · Comprobante</p>
+      <p class="big">1 / pedido</p>
+      <h3>La compra se vuelve venta</h3>
+      <p>Se emite una sola vez en la primera transición a estado de venta confirmada. Serie
+      <code>B001</code>, correlativo único. Los reportes de ingresos cuentan solo pedidos
+      con comprobante.</p>
+    </div>
+    <div class="card">
+      <p class="eyebrow">D6 · Stock</p>
+      <p class="big">Reserva total</p>
+      <h3>Checkout transaccional</h3>
+      <p>El stock se reserva al crear el pedido; sin backorders. Si un ítem supera el stock
+      disponible, todo el pedido se revierte. Stock bajo: &lt; 5 unidades.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Constantes ============ -->
+<section id="constantes">
+  <h2><span class="sec">Const</span>Constantes de negocio (fuente única)</h2>
+  <p class="desc">Viven como constantes nombradas compartidas entre Java y JS — no números mágicos repetidos.</p>
+  <table class="const">
+    <thead><tr><th>Constante</th><th>Valor</th><th>Significado</th></tr></thead>
+    <tbody>
+      <tr><td class="const-name">ENVIO_GRATIS_DESDE</td><td class="const-val">30.00</td><td>Umbral de envío gratis sobre <code>subtotal − descuento</code></td></tr>
+      <tr><td class="const-name">COSTO_ENVIO</td><td class="const-val">10.00</td><td>Costo de envío bajo el umbral</td></tr>
+      <tr><td class="const-name">MAX_ITEMS_CARRITO</td><td class="const-val">10</td><td>Máximo de productos distintos en el carrito</td></tr>
+      <tr><td class="const-name">VIP_UMBRAL</td><td class="const-val">400.00</td><td>Cliente VIP: total gastado (ventas con comprobante) ≥ S/ 400</td></tr>
+      <tr><td class="const-name">STOCK_BAJO</td><td class="const-val">5</td><td>Aviso de stock bajo bajo ese número de unidades</td></tr>
+      <tr><td class="const-name">MAX_INTENTOS_LOGIN</td><td class="const-val">5</td><td>Intentos fallidos antes del bloqueo</td></tr>
+      <tr><td class="const-name">BLOQUEO_LOGIN_MS</td><td class="const-val">120 000</td><td>Duración del bloqueo: 2 minutos</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  Fuente: docs/producto/decisiones.md · Requisitos: docs/producto/requisitos.md ·
+  Archivo autocontenido, sin dependencias de red.
+</footer>
+
+</div>
+</body>
+</html>

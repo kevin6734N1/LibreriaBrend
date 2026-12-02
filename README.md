@@ -5,7 +5,7 @@
 [![Apache Tomcat](https://img.shields.io/badge/Tomcat-11-yellow.svg)](https://tomcat.apache.org/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1.svg)](https://www.mysql.com/)
 [![JUnit 5](https://img.shields.io/badge/JUnit-5-25A162.svg)](https://junit.org/junit5/)
-[![CI](https://github.com/kevinurbe/LibreriaBrend/actions/workflows/junit.yml/badge.svg)](.github/workflows/junit.yml)
+[![CI](https://github.com/kevin6734N1/LibreriaBrend/actions/workflows/junit.yml/badge.svg)](.github/workflows/junit.yml)
 
 **Librería Brenda** es una aplicación web integral de comercio electrónico y gestión comercial desarrollada bajo la arquitectura **MVC** en **Java EE / Jakarta EE** (Servlets 6, JSP, JDBC) con persistencia en **MySQL 8.4**.
 
@@ -25,7 +25,8 @@ Adicionalmente, el proyecto incorpora un enfoque sistemático de **Aseguramiento
   - [1. Configuración de Base de Datos](#1-configuración-de-base-de-datos)
   - [2. Configuración de la Conexión](#2-configuración-de-la-conexión)
   - [3. Compilación y Despliegue en Tomcat](#3-compilación-y-despliegue-en-tomcat)
-  - [4. Credenciales de Demostración y Prueba](#4-credenciales-de-demostración-y-prueba)
+  - [4. Configuración del Copiloto n8n (Chat con IA)](#4-configuración-del-copiloto-n8n-chat-con-ia)
+  - [5. Credenciales de Demostración y Prueba](#5-credenciales-de-demostración-y-prueba)
 - [Estrategia de Calidad y Pruebas (QA)](#estrategia-de-calidad-y-pruebas-qa)
   - [Pruebas Unitarias y de Persistencia (JUnit 5)](#pruebas-unitarias-y-de-persistencia-junit-5)
   - [Pruebas de Integración HTTP de Extremo a Extremo](#pruebas-de-integración-http-de-extremo-a-extremo)
@@ -108,12 +109,13 @@ LibreriaBrend/
 │   ├── fixtures_test.sql       # Datos de prueba controlados
 │   ├── demo/                   # Datos sintéticos para demostración local
 │   └── backup/                 # Respaldo histórico saneado
-├── docs/                       # Documentación técnica, diseño y aseguramiento de calidad
-│   ├── producto/               # EL PRODUCTO: contratos del Sprint 0 y el sistema final (arquitectura y mapa)
-│   ├── QA/                     # Matrices de prueba (RF02, RF03), TDD, evidencias, JMeter y reportes
-│   ├── auditoria/              # Auditorías de seguridad, integridad y verificación de datos
-│   ├── academico/              # Entregables académicos del curso
-│   └── historial/              # Archivo: sprints históricos, registro de cambios y fichas de ciclos
+├── docs/                       # Documentación del sistema final
+│   ├── arquitectura.md         # Documento arc42: contexto, bloques, ejecución, riesgos
+│   ├── diagramas/              # Versiones visuales HTML: arquitectura, casos de uso, decisiones,
+│   │                           # modelo de datos, trazabilidad y calidad
+│   ├── producto/               # Requisitos, casos de uso, decisiones D1-D6, modelo de datos y glosario
+│   ├── sprints/                # Sprint 0 (refactorización) y sprints 1-4 del producto
+│   └── calidad/                # Estrategia de pruebas, campaña no funcional y evidencias
 ├── lib/                        # Jars de compilación/pruebas: Tomcat 11 (APIs) y JUnit 5 (consola)
 ├── src/libreria/               # Código fuente Java
 │   ├── dao/                    # Capa de acceso a datos (PedidoDAO transaccional, ReporteDAO agregado, etc.)
@@ -131,7 +133,7 @@ LibreriaBrend/
     ├── css/                    # Hojas de estilo
     ├── js/                     # Lógica JavaScript cliente (util.js: escapado compartido)
     ├── images/                 # Recursos multimedia y catálogo de productos
-    ├── WEB-INF/                # Configuración privada, jspf y librerías JAR de producción
+    ├── WEB-INF/                # Configuración privada (db.properties, n8n.properties), jspf y librerías JAR de producción
     └── *.jsp                   # Vistas JSP principales (index, login, carrito, pedidos, admin, etc.)
 ```
 
@@ -248,7 +250,47 @@ cp -r build/classes/. <RUTA_TOMCAT>/webapps/LibreriaBrend/WEB-INF/classes/
 
 ---
 
-### 4. Credenciales de Demostración y Prueba
+### 4. Configuración del Copiloto n8n (Chat con IA)
+
+Los chats de tienda y de administración reenvían a n8n (`http://localhost:5678`).
+El canal de **administración** además exige la cabecera `X-API-Key`, que el
+navegador nunca debe conocer: la inyecta el servidor.
+
+La configuración se resuelve con esta jerarquía:
+
+1. **Propiedad del sistema** (ej. `-DN8N_ADMIN_API_KEY=...`)
+2. **Variable de entorno** (`N8N_ADMIN_API_KEY`)
+3. **Archivo de propiedades:** `WebContent/WEB-INF/n8n.properties`
+4. **Valores por defecto:** los webhooks locales (`localhost:5678`).
+
+#### Configuración recomendada mediante `n8n.properties`:
+
+```bash
+cp WebContent/WEB-INF/n8n.properties.example WebContent/WEB-INF/n8n.properties
+```
+
+Edite `WebContent/WEB-INF/n8n.properties`:
+```properties
+N8N_ADMIN_API_KEY=su_clave_del_webhook_admin
+```
+
+*(El archivo `n8n.properties` está en `.gitignore` junto a `db.properties`: la
+clave real nunca se publica en el repositorio. Solo se versiona la plantilla
+`n8n.properties.example`.)*
+
+> **¿Por qué un archivo y no solo variables de entorno?** Porque la extensión
+> Tomcat de VS Code arranca el contenedor invocando Java directamente, sin
+> pasar por `catalina.bat` y por tanto **sin ejecutar `bin/setenv.bat`**. Con
+> el archivo, el chat de administración funciona con cualquier lanzador
+> (botón *Run* de VS Code, `startup.bat` o `catalina.bat start`).
+
+La clave se obtiene en n8n desde **Settings → n8n API** (o de la credencial
+`httpHeaderAuth` *"Admin Chat API Key"* del workflow de administración) y debe
+coincidir exactamente con la que valida ese workflow.
+
+---
+
+### 5. Credenciales de Demostración y Prueba
 
 | Entorno | Rol | Correo Electrónico | Contraseña | Código Empleado |
 |---|---|---|---|---|
@@ -315,23 +357,24 @@ El archivo [`.github/workflows/junit.yml`](.github/workflows/junit.yml) define d
 
 ### Pruebas No Funcionales y Cobertura
 
-- **Pruebas de Rendimiento (JMeter):** Escenarios de concurrencia y carga sobre navegación de catálogo y autenticación simultánea. Ver detalle en [docs/QA/SPRINT4_PRUEBAS_NO_FUNCIONALES.md](docs/QA/SPRINT4_PRUEBAS_NO_FUNCIONALES.md).
+- **Pruebas de Rendimiento (JMeter):** Escenarios de concurrencia y carga sobre navegación de catálogo y autenticación simultánea. Ver detalle en [docs/calidad/rendimiento-y-cobertura.md](docs/calidad/rendimiento-y-cobertura.md).
 - **Cobertura de Código (JaCoCo):** Análisis de cobertura de ramas e instrucciones en componentes críticos del sistema.
-- **Auditoría y Saneamiento de Datos:** El repositorio fue saneado para eliminar cualquier credencial sensible o dato personal, empleando datos sintéticos auditados en todo el historial público. Ver [docs/QA/SEGURIDAD_REPOSITORIO.md](docs/QA/SEGURIDAD_REPOSITORIO.md).
+- **Auditoría y Saneamiento de Datos:** El repositorio fue saneado para eliminar cualquier credencial sensible o dato personal, empleando datos sintéticos auditados en todo el historial público. Ver [docs/calidad/seguridad-repositorio.md](docs/calidad/seguridad-repositorio.md).
 
 ---
 
 ## Navegación de la Documentación
 
-La carpeta [`docs/`](docs/) contiene la documentación técnica y analítica detallada del proyecto:
+La carpeta [`docs/`](docs/) contiene la documentación del sistema final. Su índice completo está en
+[docs/README.md](docs/README.md):
 
 | Sección | Descripción |
 |---|---|
-| [docs/producto/](docs/producto/) | Los contratos del negocio (Sprint 0: requisitos, HU, trazabilidad, decisiones D1-D6) y el sistema final (arquitectura y mapa del código). |
-| [docs/QA/](docs/QA/) | Índice central de aseguramiento de calidad, matrices RF02/RF03, reporte no funcional e informe del caso combinado. |
-| [docs/auditoria/](docs/auditoria/) | Informes de auditoría de datos, integridad referencial y verificaciones HTTP. |
-| [docs/historial/](docs/historial/) | Registro cronológico de cambios de la aplicación ([REGISTRO_CAMBIOS.md](docs/historial/REGISTRO_CAMBIOS.md)). |
-| [docs/academico/](docs/academico/) | Laboratorios de desarrollo guiado por pruebas (TDD) y plantillas metodológicas. |
+| [docs/arquitectura.md](docs/arquitectura.md) | Documento de arquitectura en formato arc42: contexto, bloques, ejecución, despliegue, decisiones, calidad y deuda técnica. |
+| [docs/diagramas/](docs/diagramas/) | Versiones visuales en HTML: arquitectura (capas MVC, checkout D6, cancelación D2, despliegue), casos de uso, decisiones, modelo de datos, trazabilidad y calidad. |
+| [docs/producto/](docs/producto/) | Requisitos RF/RNF, casos de uso por actor, decisiones de negocio D1-D6, modelo de datos y glosario. |
+| [docs/sprints/](docs/sprints/) | [Sprint 0 (refactorización)](docs/sprints/00-refactor/README.md) y los sprints 1-4: identidad, catálogo, compra y administración. |
+| [docs/calidad/](docs/calidad/) | Estrategia de pruebas, resultados vigentes (JUnit, HTTP, JMeter, JaCoCo), saneamiento del repositorio y evidencias. |
 
 ---
 
