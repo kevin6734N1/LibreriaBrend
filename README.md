@@ -159,12 +159,11 @@ docker run -d --name libreria-brenda-mysql --restart unless-stopped \
 
 Sobre esa instancia conviven tres esquemas: `libreria_brenda` (aplicación, cargada desde
 `database/backup/libreria_brenda_backup.sql`), `libreria_brenda_demo` (demostración) y
-`libreria_brenda_test` (suite JUnit). El respaldo está hecho con MariaDB 12 y usa la colación
-`utf8mb4_uca1400_ai_ci`, que MySQL no reconoce: al importarlo hay que traducirla.
+`libreria_brenda_test` (suite JUnit). El respaldo está corregido para importar directo
+en MySQL 8.4 (colación `utf8mb4_0900_ai_ci`), sin pasos adicionales:
 
 ```bash
-sed 's/utf8mb4_uca1400_ai_ci/utf8mb4_0900_ai_ci/g' database/backup/libreria_brenda_backup.sql \
-  | mysql -h 127.0.0.1 -P 3306 -u root -proot
+mysql -h 127.0.0.1 -P 3306 -u root -proot < database/backup/libreria_brenda_backup.sql
 ```
 
 #### Opción A: Entorno de Pruebas Automatizadas (Recomendado para testing y CI)

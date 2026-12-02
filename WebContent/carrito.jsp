@@ -103,7 +103,7 @@
       <% if ("cliente".equals(rolSesion) && nombreCliente != null) { %>
         <div class="cuenta-dropdown">
           <button class="cuenta-dropdown-btn" onclick="toggleCuentaMenu(event)" aria-haspopup="true" aria-expanded="false">
-            <img src="images/usuario.png" class="icon-img" alt=""> Hola, <%= nombreCliente.split(" ")[0] %> ▾
+            <img src="images/usuario.png" class="icon-img" alt=""> Hola, <%= libreria.util.HtmlUtil.escapar(nombreCliente.split(" ")[0]) %> ▾
           </button>
           <div class="cuenta-dropdown-menu" id="cuenta-dropdown-menu">
             <a href="pedidos.jsp">Mis Pedidos</a>
@@ -185,7 +185,7 @@
         <label for="input-direccion" style="display:block; font-size:0.82rem; font-weight:700; color:#444; margin-bottom:5px;">
           Dirección de entrega
         </label>
-        <input type="text" id="input-direccion" placeholder="Ej: Av. Arequipa 1234, Miraflores"
+        <input type="text" id="input-direccion" placeholder="Ej: Av. Arequipa 1234, Miraflores" maxlength="200"
           style="width:100%; box-sizing:border-box; padding:10px 12px; border:1.5px solid #ddd; border-radius:8px; font-family:'Lato',sans-serif; font-size:0.9rem; margin-bottom:14px;">
 
         <span id="lbl-pago" style="display:block; font-size:0.82rem; font-weight:700; color:#444; margin-bottom:8px;">
@@ -247,6 +247,7 @@
     </p>
   </footer>
 
+  <script src="js/util.js"></script>
   <script src="js/carrito.js"></script>
   <script>
     // ================================================================
@@ -296,6 +297,17 @@
         return;
       }
 
+      // Fase 2 (auditoria #11): el boton se deshabilita de verdad mientras
+      // el pedido viaja. Antes btn/btnHtmlOriginal no existian en este ambito
+      // (ReferenceError), con lo que un doble clic podia registrar el pedido
+      // dos veces y el error de conexion nunca se mostraba.
+      const btn = document.querySelector('.btn-comprar');
+      const btnHtmlOriginal = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = 'Procesando...';
+      }
+
       guardarPedidoEnDB(carrito, direccion, pago)
         .then(data => {
           if (data.ok) {
@@ -304,19 +316,19 @@
             alert('¡Pedido realizado con éxito!\n\nNúmero: ' + data.id);
             window.location.href = 'pedidos.jsp';
           } else {
+            if (btn) { btn.disabled = false; btn.innerHTML = btnHtmlOriginal; }
             if (data.requiereLogin) {
               alert('Inicia sesión para registrar tu pedido. Te llevaremos al inicio de sesión.');
               window.location.href = 'login.jsp';
               return;
             }
             alert('No se pudo completar el pedido:\n' + (data.error || 'Error desconocido.'));
-            if (btn) { btn.disabled = false; btn.innerHTML = btnHtmlOriginal; }
           }
         })
         .catch(err => {
           console.error(err);
-          alert('No se pudo conectar con el servidor. Verifica tu conexión e intenta de nuevo.');
           if (btn) { btn.disabled = false; btn.innerHTML = btnHtmlOriginal; }
+          alert('No se pudo conectar con el servidor. Verifica tu conexión e intenta de nuevo.');
         });
     }
 

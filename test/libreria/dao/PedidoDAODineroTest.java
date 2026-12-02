@@ -5,7 +5,6 @@ import libreria.models.Pedido;
 import libreria.models.Producto;
 import libreria.util.ConexionBD;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
@@ -212,16 +211,12 @@ class PedidoDAODineroTest {
     }
 
     // =================================================================
-    // Contrato D2 (mitad admin): congelado en rojo hasta la Fase 2.
-    // La cancelacion via cambiarEstado(->CANCELADO) del admin HOY no repone
-    // stock ni libera cupon ni anula comprobante (auditoria #2). Este test
-    // documenta el contrato completo; se habilita cuando PedidoDAO unifique
-    // la cancelacion. Evidencia del rojo: correrlo sin @Disabled falla hoy.
+    // Contrato D2 (mitad admin): activo desde Fase 2, cuando
+    // PedidoDAO unifico la cancelacion en un solo metodo transaccional.
+    // Fue el "rojo congelado" de Fase 1 (fallo: expected 100, was 97).
     // =================================================================
 
     @Test
-    @Disabled("Rojo congelado (Fase 2): cambiarEstado(CANCELADO) del admin aun no repone stock "
-            + "ni libera cupon ni anula comprobante (auditoria #2, decision D2).")
     void cancelarPedidoAdminConfirmado_mismosEfectosQueCliente() throws SQLException {
         String sufijo = String.valueOf(System.currentTimeMillis());
         int clienteId = -1;
@@ -238,6 +233,67 @@ class PedidoDAODineroTest {
             assertEquals(100, stock(con, PROD_5_SOLES), "D2: cancelar admin repone el stock");
             assertEquals(0, contarUsosCupon(con, "BIENVENIDA10", clienteId), "D2: cancelar admin libera el cupon");
             assertEquals(0, contarComprobantes(con, pedido.getId()), "D2: cancelar admin anula el comprobante");
+        } finally {
+            limpiar(clienteId);
+        }
+    }
+
+    // =================================================================
+    // Contrato D1 / auditoria #3: cambiarEstado valida contra el enum,
+    // no opera a ciegas y devuelve false si no aplico.
+    // =================================================================
+
+    @Test
+    void cambiarEstadoConEstadoInvalidoONull_rechazaSinEfectos() throws SQLException {
+        String sufijo = String.valueOf(System.currentTimeMillis());
+        int clienteId = -1;
+        try (Connection con = ConexionBD.getConexion()) {
+            clienteId = insertarCliente(con, sufijo);
+            Pedido pedido = pedidoConItems(new ItemProd(PROD_5_SOLES, "Producto de prueba 01", 5.00, 2));
+            assertTrue(dao.crear(pedido, clienteId), "el pedido debe crearse");
+
+            assertFalse(dao.cambiarEstado(pedido.getId(), "FOO", 1),
+                    "un estado que no existe en el enum se rechaza (antes: exito a ciegas)");
+            assertFalse(dao.cambiarEstado(pedido.getId(), null, 1),
+                    "estado null se rechaza (antes: NullPointerException)");
+
+            assertEquals("PENDIENTE", estadoPedido(con, pedido.getId()), "el pedido queda intacto");
+            assertEquals(98, stock(con, PROD_5_SOLES), "el stock queda intacto");
+            assertEquals(0, contarComprobantes(con, pedido.getId()), "no se emite nada");
+        } finally {
+            limpiar(clienteId);
+        }
+    }
+
+    @Test
+    void cambiarEstadoPedidoInexistente_devuelveFalseSinCrearNada() throws SQLException {
+        try (Connection con = ConexionBD.getConexion()) {
+            assertFalse(dao.cambiarEstado("PED-NO-EXISTE-9999", "CONFIRMADO", 1),
+                    "cero filas afectadas = false (antes: true aunque no existiera)");
+
+            assertEquals(0, contarComprobantes(con, "PED-NO-EXISTE-9999"),
+                    "un comprobante para un pedido inexistente es un bug");
+        }
+    }
+
+    @Test
+    void cancelarPedidoAdminYaEnviadoONull_rechazaSinEfectos() throws SQLException {
+        String sufijo = String.valueOf(System.currentTimeMillis());
+        int clienteId = -1;
+        try (Connection con = ConexionBD.getConexion()) {
+            clienteId = insertarCliente(con, sufijo);
+            Pedido pedido = pedidoConItems(new ItemProd(PROD_5_SOLES, "Producto de prueba 01", 5.00, 2));
+            assertTrue(dao.crear(pedido, clienteId), "el pedido debe crearse");
+            assertTrue(dao.cambiarEstado(pedido.getId(), "CONFIRMADO", 1), "se confirma");
+            assertTrue(dao.cambiarEstado(pedido.getId(), "ENVIADO", 1), "se despacha");
+
+            assertFalse(dao.cambiarEstado(pedido.getId(), "CANCELADO", 1),
+                    "D1: un ENVIADO no se cancela (la mercaderia ya salio)");
+            assertFalse(dao.cambiarEstado(null, "CANCELADO", 1), "pedido null se rechaza sin NPE");
+
+            assertEquals("ENVIADO", estadoPedido(con, pedido.getId()));
+            assertEquals(98, stock(con, PROD_5_SOLES), "la venta sigue comprometiendo el stock");
+            assertEquals(1, contarComprobantes(con, pedido.getId()), "la venta sigue respaldada");
         } finally {
             limpiar(clienteId);
         }

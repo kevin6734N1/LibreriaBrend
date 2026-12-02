@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.*, libreria.dao.PedidoDAO, libreria.dao.ComprobanteDAO, libreria.models.Comprobante" %>
+<%@ page import="java.util.*, libreria.dao.PedidoDAO, libreria.dao.ComprobanteDAO, libreria.models.Comprobante, libreria.util.HtmlUtil" %>
 <%
   final int TAM_PAGINA = 20; // fijo en codigo: el request nunca puede cambiarlo
   PedidoDAO pedidoDAO = new PedidoDAO();
@@ -53,6 +53,13 @@
       </div>
     </div>
 
+    <% String estadoError = request.getParameter("estadoError");
+       if (estadoError != null && !estadoError.isEmpty()) { %>
+      <div style="background:#FDE8E8;border:1px solid #DC3545;color:#8B1A1A;border-radius:8px;padding:12px 16px;margin:0 0 16px 0;font-size:0.88rem;font-weight:700;">
+        <%= HtmlUtil.escapar(estadoError) %>
+      </div>
+    <% } %>
+
     <div class="admin-table-wrap admin-table-wide tabla-cards">
       <table>
         <thead>
@@ -79,15 +86,15 @@
           %>
           <tr>
             <td data-label="N° pedido"><strong><%= p.get("id") %></strong></td>
-            <td data-label="Cliente"><%= p.get("cliente") %></td>
+            <td data-label="Cliente"><%= HtmlUtil.escapar((String) p.get("cliente")) %></td>
             <td data-label="Fecha"><%= p.get("fecha") %></td>
-            <td data-label="Dirección"><%= p.get("direccion") %></td>
-            <td data-label="Pago"><%= p.get("pago") != null ? p.get("pago") : "-" %></td>
+            <td data-label="Dirección"><%= HtmlUtil.escapar((String) p.get("direccion")) %></td>
+            <td data-label="Pago"><%= p.get("pago") != null ? HtmlUtil.escapar((String) p.get("pago")) : "-" %></td>
             <td class="celda-nowrap" data-label="Total">S/ <%= String.format("%.2f", (Double) p.get("total")) %></td>
             <td data-label="Estado"><span class="badge-estado estado-<%= claseCss %>"><%= estadoActual %></span></td>
             <td data-label="Comprobante">
               <% if (comp != null) { %>
-                <span class="celda-nowrap" style="font-size:0.78rem;color:var(--azul);font-weight:700;" title="Emitido por <%= comp.getAdministradorNombre() != null ? comp.getAdministradorNombre() : "—" %>">
+                <span class="celda-nowrap" style="font-size:0.78rem;color:var(--azul);font-weight:700;" title="Emitido por <%= comp.getAdministradorNombre() != null ? HtmlUtil.escapar(comp.getAdministradorNombre()) : "&mdash;" %>">
                   <%= comp.getNumeroCompleto() %>
                 </span>
               <% } else { %>

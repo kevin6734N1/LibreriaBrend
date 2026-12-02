@@ -240,8 +240,10 @@ public class PedidoDAO {
 
     /**
      * Cambia el estado de un pedido (PENDIENTE, CONFIRMADO, ENVIADO, ENTREGADO, CANCELADO).
-     * Sobrecarga de compatibilidad sin administrador (usada cuando el propio
-     * cliente cancela su pedido: ahi no hace falta emitir comprobante).
+     * Sobrecarga de compatibilidad sin administrador. OJO: no identifica al
+     * llamador, asi que su cancelacion usa el guard del admin (PENDIENTE o
+     * CONFIRMADO); el cliente SIEMPRE debe pasar por cancelarPedidoCliente.
+     * shortcut: sin llamadores reales hoy, se borra en Fase 3 del refactor.
      */
     public boolean cambiarEstado(String pedidoId, String nuevoEstado) {
         return cambiarEstado(pedidoId, nuevoEstado, null);
@@ -255,10 +257,9 @@ public class PedidoDAO {
      * otra peticion pueda colarse (ej. el admin confirmandolo justo en ese
      * instante).
      *
-     * Al cancelar se repone el stock de cada item y se libera el codigo
-     * promocional, todo dentro de la MISMA transaccion. Solo ocurre cuando
-     * el UPDATE afecto una fila, asi que una cancelacion rechazada no toca
-     * inventario ni cupones.
+     * Los efectos de cancelar (D2: reponer stock + liberar cupon + anular
+     * comprobante) son los mismos para cliente y admin: vive en
+     * ejecutarCancelacion(), compartido con cambiarEstado.
      *
      * @return true si se cancelo (existia, era del cliente y estaba
      *         PENDIENTE); false si no existe, no es del cliente, o ya no
@@ -266,11 +267,31 @@ public class PedidoDAO {
      *         cancelado antes).
      */
     public boolean cancelarPedidoCliente(String pedidoId, int clienteId) {
-        String sqlUpdate = "UPDATE pedidos SET estado = 'CANCELADO' " +
-                           "WHERE id = ? AND cliente_id = ? AND estado = 'PENDIENTE'";
+        return ejecutarCancelacion(
+                pedidoId,
+                "UPDATE pedidos SET estado = 'CANCELADO' " +
+                "WHERE id = ? AND cliente_id = ? AND estado = 'PENDIENTE'",
+                ps -> { ps.setString(1, pedidoId); ps.setInt(2, clienteId); });
+    }
+
+    /** Parametros del UPDATE de cancelacion (cada llamador impone su guard). */
+    private interface ParametrosCancelacion {
+        void aplicar(PreparedStatement ps) throws SQLException;
+    }
+
+    /**
+     * Cancelacion transaccional unificada (D2): marca CANCELADO con el guard
+     * que el llamador exige y, SOLO si el UPDATE afecto filas, repone el
+     * stock, libera el cupon y anula el comprobante dentro de la MISMA
+     * transaccion. Una cancelacion rechazada no toca inventario, cupones
+     * ni comprobantes; reintentarla sobre un pedido ya cancelado es un
+     * no-op (el UPDATE afecta 0 filas) y no infla el inventario.
+     */
+    private boolean ejecutarCancelacion(String pedidoId, String sqlUpdate, ParametrosCancelacion params) {
         String sqlItems = "SELECT producto_id, cantidad FROM pedido_items WHERE pedido_id = ?";
         String sqlReponerStock = "UPDATE productos SET stock = stock + ? WHERE id = ?";
         String sqlLiberaPromo = "DELETE FROM codigos_promo_usos WHERE pedido_id = ?";
+        String sqlAnulaComprobante = "DELETE FROM comprobantes WHERE pedido_id = ?";
 
         Connection con = null;
         try {
@@ -279,15 +300,12 @@ public class PedidoDAO {
 
             int filas = 0;
             try (PreparedStatement ps = con.prepareStatement(sqlUpdate)) {
-                ps.setString(1, pedidoId);
-                ps.setInt(2, clienteId);
+                params.aplicar(ps);
                 filas = ps.executeUpdate();
             }
 
             if (filas > 0) {
                 // Reponer el stock que el pedido habia descontado al crearse.
-                // Se hace solo si la cancelacion aplico (filas > 0), por lo que
-                // reintentar sobre un pedido ya cancelado no infla el inventario.
                 try (PreparedStatement ps = con.prepareStatement(sqlItems);
                      PreparedStatement reponer = con.prepareStatement(sqlReponerStock)) {
                     ps.setString(1, pedidoId);
@@ -302,9 +320,17 @@ public class PedidoDAO {
                 }
 
                 // Liberar el codigo promocional usado por este pedido (si lo tuvo):
-                // al cancelarse un PENDIENTE, el cliente puede volver a usar el codigo.
-                // Va en la misma transaccion: si la cancelacion no aplica, no se libera.
+                // el cliente puede volver a usarlo.
                 try (PreparedStatement ps = con.prepareStatement(sqlLiberaPromo)) {
+                    ps.setString(1, pedidoId);
+                    ps.executeUpdate();
+                }
+
+                // Anular el comprobante si existia (D5): la venta deja de
+                // contar como ingreso en reportes. Al no existir transicion
+                // CANCELADO -> CONFIRMADO (D1), un comprobante borrado no
+                // puede reemitirse para un pedido cancelado.
+                try (PreparedStatement ps = con.prepareStatement(sqlAnulaComprobante)) {
                     ps.setString(1, pedidoId);
                     ps.executeUpdate();
                 }
@@ -328,33 +354,49 @@ public class PedidoDAO {
     }
 
     /**
-     * Cambia el estado de un pedido. Si el nuevo estado es CONFIRMADO, ENVIADO
-     * o ENTREGADO y el pedido todavia no tiene comprobante, se emite uno
-     * dentro de la misma transaccion (ver ComprobanteDAO). Este es el punto
-     * exacto donde un pedido deja de ser una simple intencion de compra y
-     * pasa a contar como venta real para los reportes.
+     * Cambia el estado de un pedido validandolo contra el enum (D1).
+     * - Estado invalido o null -> false SIN tocar la BD (antes: NPE o
+     *   SQLException segun el caso, y el servlet redirigia como exito).
+     * - CANCELADO -> cancelacion transaccional unificada (D2): el admin
+     *   cancela con los mismos efectos que el cliente, permitido solo
+     *   desde PENDIENTE o CONFIRMADO (ENVIADO/ENTREGADO no se cancelan).
+     * - CONFIRMADO/ENVIADO/ENTREGADO -> emite comprobante idempotente (D5).
+     * - true solo si el UPDATE afecto filas.
      *
      * @param administradorId id del admin logueado que hizo el cambio (para
      *                        dejar registro de quien confirmo la venta). Null
-     *                        si no aplica (ej. cancelacion hecha por el cliente).
+     *                        si no aplica.
      */
     public boolean cambiarEstado(String pedidoId, String nuevoEstado, Integer administradorId) {
+        Pedido.Estado destino = parsearEstado(nuevoEstado);
+        if (destino == null || pedidoId == null || pedidoId.isEmpty()) {
+            return false;
+        }
+
+        if (destino == Pedido.Estado.CANCELADO) {
+            return ejecutarCancelacion(
+                    pedidoId,
+                    "UPDATE pedidos SET estado = 'CANCELADO' " +
+                    "WHERE id = ? AND estado IN ('PENDIENTE', 'CONFIRMADO')",
+                    ps -> ps.setString(1, pedidoId));
+        }
+
         String sqlUpdate = "UPDATE pedidos SET estado = ? WHERE id = ?";
         String sqlTotal  = "SELECT total FROM pedidos WHERE id = ?";
-        String estado    = nuevoEstado.toUpperCase();
 
         Connection con = null;
         try {
             con = ConexionBD.getConexion();
             con.setAutoCommit(false);
 
+            int filas = 0;
             try (PreparedStatement ps = con.prepareStatement(sqlUpdate)) {
-                ps.setString(1, estado);
+                ps.setString(1, destino.name());
                 ps.setString(2, pedidoId);
-                ps.executeUpdate();
+                filas = ps.executeUpdate();
             }
 
-            if (ESTADOS_VENTA_CONFIRMADA.contains(estado)) {
+            if (ESTADOS_VENTA_CONFIRMADA.contains(destino.name()) && filas > 0) {
                 ComprobanteDAO comprobanteDAO = new ComprobanteDAO();
                 if (!comprobanteDAO.existeParaPedido(con, pedidoId)) {
                     double total = 0;
@@ -369,7 +411,7 @@ public class PedidoDAO {
             }
 
             con.commit();
-            return true;
+            return filas > 0;
 
         } catch (SQLException e) {
             if (con != null) {
@@ -382,6 +424,16 @@ public class PedidoDAO {
                 try { con.setAutoCommit(true); } catch (SQLException ignored) {}
                 ConexionBD.cerrar(con);
             }
+        }
+    }
+
+    /** Estado valido contra el enum, o null si el texto no es un estado real (D1). */
+    private static Pedido.Estado parsearEstado(String s) {
+        if (s == null) return null;
+        try {
+            return Pedido.Estado.valueOf(s.trim().toUpperCase());
+        } catch (IllegalArgumentException noEsEstado) {
+            return null;
         }
     }
 

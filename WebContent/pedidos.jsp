@@ -213,7 +213,7 @@
       <% if ("cliente".equals(rolSesion) && nombreCliente != null) { %>
         <div class="cuenta-dropdown">
           <button class="cuenta-dropdown-btn" onclick="toggleCuentaMenu(event)" aria-haspopup="true" aria-expanded="false">
-            <img src="images/usuario.png" class="icon-img" alt=""> Hola, <%= nombreCliente.split(" ")[0] %> ▾
+            <img src="images/usuario.png" class="icon-img" alt=""> Hola, <%= libreria.util.HtmlUtil.escapar(nombreCliente.split(" ")[0]) %> ▾
           </button>
           <div class="cuenta-dropdown-menu" id="cuenta-dropdown-menu">
             <a href="pedidos.jsp">Mis Pedidos</a>
@@ -312,6 +312,7 @@
     <p><strong>Libreria Brenda</strong> | Lima, Peru &nbsp;|&nbsp; &copy; 2026 Todos los derechos reservados</p>
   </footer>
 
+  <script src="js/util.js"></script>
   <script src="js/carrito.js"></script>
   <script>
     // ================================================================
@@ -364,7 +365,7 @@
     // (pedidos demo) o el icono emoji guardado por el carrito (pedidos nuevos).
     function prodThumbHtml(it) {
       if (it.img) {
-        return '<img src="' + it.img + '" class="prod-img" alt="' + it.nombre + '" onerror="this.src=\'images/productos.png\'">';
+        return '<img src="' + escaparHtml(it.img) + '" class="prod-img" alt="' + escaparHtml(it.nombre) + '" onerror="this.src=\'images/productos.png\'">';
       }
       return '<div class="prod-img" style="display:flex;align-items:center;justify-content:center;font-size:1.7rem;">' + (it.icon || '\uD83D\uDCE6') + '</div>';
     }
@@ -438,7 +439,7 @@
             '<div class="pedido-item-row">' +
               prodThumbHtml(it) +
               '<div class="ped-info">' +
-                '<strong>' + it.nombre + '</strong>' +
+                '<strong>' + escaparHtml(it.nombre) + '</strong>' +
                 '<span>Cantidad: ' + it.qty + '</span>' +
               '</div>' +
               '<div class="ped-precio">S/ ' + (it.precio * it.qty).toFixed(2) + '</div>' +
@@ -548,7 +549,7 @@
           '<div class="pedido-item-row" style="padding:8px 0;">' +
             prodThumbHtml(it) +
             '<div class="ped-info">' +
-              '<strong>' + it.nombre + '</strong>' +
+              '<strong>' + escaparHtml(it.nombre) + '</strong>' +
               '<span>Cantidad: ' + it.qty + ' &middot; S/ ' + it.precio.toFixed(2) + ' c/u</span>' +
             '</div>' +
             '<div class="ped-precio">S/ ' + (it.precio * it.qty).toFixed(2) + '</div>' +
@@ -557,13 +558,16 @@
       document.getElementById('modal-items').innerHTML = itemsHtml;
 
       // Info
-      var envio = p.total >= 30 ? 'Gratis' : 'S/ 10.00';
+      // Fase 2 (auditoria #10): el envio se lee del pedido persistido
+      // (p.envio), no se recalcula desde el total: con cupon el total podia
+      // quedar bajo S/30 y el modal mentia "Envío: Gratis" cuando se cobro S/10.
+      var envio = p.envio > 0 ? 'S/ ' + p.envio.toFixed(2) : 'Gratis';
       document.getElementById('modal-info').innerHTML =
         '<div class="modal-row"><span class="modal-label">N Pedido</span><span class="modal-value">' + p.id + '</span></div>' +
         '<div class="modal-row"><span class="modal-label">Fecha</span><span class="modal-value">' + p.fecha + (p.hora ? ' &middot; ' + p.hora : '') + '</span></div>' +
         '<div class="modal-row"><span class="modal-label">Estado</span><span class="modal-value"><span class="' + badgeClass(p.estado) + '">' + p.estado + '</span></span></div>' +
-        '<div class="modal-row"><span class="modal-label">Direccion</span><span class="modal-value">' + (p.direccion || '-') + '</span></div>' +
-        '<div class="modal-row"><span class="modal-label">Pago</span><span class="modal-value">' + (p.pago || '-') + '</span></div>' +
+        '<div class="modal-row"><span class="modal-label">Direccion</span><span class="modal-value">' + escaparHtml(p.direccion || '-') + '</span></div>' +
+        '<div class="modal-row"><span class="modal-label">Pago</span><span class="modal-value">' + escaparHtml(p.pago || '-') + '</span></div>' +
         '<div class="modal-row"><span class="modal-label">Envio</span><span class="modal-value">' + envio + '</span></div>';
 
       document.getElementById('modal-total').textContent = 'S/ ' + p.total.toFixed(2);

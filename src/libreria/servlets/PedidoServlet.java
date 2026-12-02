@@ -69,6 +69,9 @@ public class PedidoServlet extends HttpServlet {
     private static final String ERR_SIN_SESION =
         "Inicia sesión como cliente para consultar o registrar pedidos.";
 
+    /** pedidos.direccion_entrega es varchar(200) en el esquema. */
+    private static final int MAX_DIRECCION = 200;
+
     /** Valida un codigo promocional para mostrar el descuento en el carrito (no consume el codigo). */
     private void validarPromo(HttpServletRequest req, HttpServletResponse res) throws IOException {
         res.setContentType("application/json;charset=UTF-8");
@@ -179,6 +182,14 @@ public class PedidoServlet extends HttpServlet {
                 return;
             }
 
+            // La BD guarda la direccion en varchar(200): rechazar antes de
+            // tocar la BD en vez de dejar que el INSERT reviente el pedido.
+            if (direccion != null && direccion.length() > MAX_DIRECCION) {
+                res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                out.print("{\"ok\":false,\"error\":\"La dirección de entrega no puede superar " + MAX_DIRECCION + " caracteres.\"}");
+                return;
+            }
+
             // Validar formato y cantidad de productos DISTINTOS antes de tocar la BD.
             int[] productoIds = new int[ids.length];
             int[] cantidades  = new int[ids.length];
@@ -275,6 +286,10 @@ public class PedidoServlet extends HttpServlet {
      * restringida a rol admin por AuthFilter; aqui solo falta averiguar
      * cual admin es, para que quede registrado como quien emitio el
      * comprobante (si el nuevo estado genera uno).
+     *
+     * Antes se redirigia a ciegas aunque el UPDATE no afectara filas o el
+     * estado fuera invalido (auditoria #3); ahora el rechazo se informa y
+     * el panel muestra por que.
      */
     private void cambiarEstado(HttpServletRequest req, HttpServletResponse res)
             throws IOException {
@@ -282,9 +297,16 @@ public class PedidoServlet extends HttpServlet {
         String idPedido = req.getParameter("idPedido");
         String nuevoEst = req.getParameter("estado");
 
-        new PedidoDAO().cambiarEstado(idPedido, nuevoEst, obtenerAdminIdDeSesion(req));
+        boolean ok = new PedidoDAO().cambiarEstado(idPedido, nuevoEst, obtenerAdminIdDeSesion(req));
 
-        res.sendRedirect("admin-pedidos.jsp");
+        if (ok) {
+            res.sendRedirect("admin-pedidos.jsp");
+        } else {
+            res.sendRedirect("admin-pedidos.jsp?estadoError=" + java.net.URLEncoder.encode(
+                    "No se pudo cambiar el estado: el pedido no existe, el estado es inválido, "
+                    + "o ya no permite esa transición (los pedidos enviados o entregados no se cancelan).",
+                    java.nio.charset.StandardCharsets.UTF_8));
+        }
     }
 
     /** Busca el id del administrador logueado en la sesion actual, o null si no hay uno. */

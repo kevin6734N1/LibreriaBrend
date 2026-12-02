@@ -62,6 +62,14 @@ public class RegistroServlet extends HttpServlet {
             return;
         }
 
+        // clientes.direccion es varchar(200): rechazar aqui en vez de dejar
+        // que el INSERT falle despues (y evita guardar direcciones gigantes
+        // con la que luego se renderiza el panel admin).
+        if (direccion != null && direccion.length() > 200) {
+            out.print("{\"ok\":false,\"error\":\"La dirección no puede superar 200 caracteres.\"}");
+            return;
+        }
+
         Cliente cliente = new Cliente();
         cliente.setNombres(nombres);
         cliente.setApellidos(apellidos);

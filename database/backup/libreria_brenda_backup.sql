@@ -1,4 +1,3 @@
-/*M!999999\- enable the sandbox mode */ 
 -- MariaDB dump 10.20-12.3.3-MariaDB, for debian-linux-gnu (x86_64)
 --
 -- Host: localhost    Database: libreria_brenda
@@ -14,13 +13,13 @@
 /*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
-/*M!100616 SET @OLD_NOTE_VERBOSITY=@@NOTE_VERBOSITY, NOTE_VERBOSITY=0 */;
+
 
 --
 -- Current Database: `libreria_brenda`
 --
 
-CREATE DATABASE /*!32312 IF NOT EXISTS*/ `libreria_brenda` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_uca1400_ai_ci */;
+CREATE DATABASE /*!32312 IF NOT EXISTS*/ `libreria_brenda` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */;
 
 USE `libreria_brenda`;
 
@@ -531,7 +530,7 @@ USE `libreria_brenda`;
 /*!50001 SET @saved_col_connection     = @@collation_connection */;
 /*!50001 SET character_set_client      = utf8mb4 */;
 /*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
+/*!50001 SET collation_connection      = utf8mb4_0900_ai_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
 /*!50001 VIEW `vista_clientes_resumen` AS select `c`.`id` AS `id`,`c`.`nombres` AS `nombres`,`c`.`apellidos` AS `apellidos`,`c`.`dni` AS `dni`,`c`.`email` AS `email`,`c`.`telefono` AS `telefono`,`c`.`direccion` AS `direccion`,`c`.`activo` AS `activo`,`c`.`fecha_registro` AS `fecha_registro`,count(distinct `p`.`id`) AS `total_pedidos`,coalesce(sum(case when `co`.`pedido_id` is not null then `p`.`total` else 0 end),0) AS `total_gastado` from ((`clientes` `c` left join `pedidos` `p` on(`p`.`cliente_id` = `c`.`id`)) left join `comprobantes` `co` on(`co`.`pedido_id` = `p`.`id`)) group by `c`.`id` */;
@@ -549,7 +548,7 @@ USE `libreria_brenda`;
 /*!50001 SET @saved_col_connection     = @@collation_connection */;
 /*!50001 SET character_set_client      = utf8mb4 */;
 /*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
+/*!50001 SET collation_connection      = utf8mb4_0900_ai_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
 /*!50001 VIEW `vista_top_productos` AS select `pr`.`id` AS `id`,`pr`.`nombre` AS `nombre`,sum(`pi`.`cantidad`) AS `unidades_vendidas`,sum(`pi`.`cantidad` * `pi`.`precio_unitario`) AS `ingresos_generados` from ((`pedido_items` `pi` join `productos` `pr` on(`pr`.`id` = `pi`.`producto_id`)) join `comprobantes` `co` on(`co`.`pedido_id` = `pi`.`pedido_id`)) group by `pr`.`id` order by sum(`pi`.`cantidad`) desc */;
@@ -567,7 +566,7 @@ USE `libreria_brenda`;
 /*!50001 SET @saved_col_connection     = @@collation_connection */;
 /*!50001 SET character_set_client      = utf8mb4 */;
 /*!50001 SET character_set_results     = utf8mb4 */;
-/*!50001 SET collation_connection      = utf8mb4_uca1400_ai_ci */;
+/*!50001 SET collation_connection      = utf8mb4_0900_ai_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013 DEFINER=`root`@`localhost` SQL SECURITY DEFINER */
 /*!50001 VIEW `vista_ventas_categoria` AS select `cat`.`id` AS `id`,`cat`.`nombre` AS `categoria`,sum(`pi`.`cantidad` * `pi`.`precio_unitario`) AS `ingresos` from (((`pedido_items` `pi` join `productos` `pr` on(`pr`.`id` = `pi`.`producto_id`)) join `categorias` `cat` on(`cat`.`id` = `pr`.`categoria_id`)) join `comprobantes` `co` on(`co`.`pedido_id` = `pi`.`pedido_id`)) group by `cat`.`id` */;
@@ -582,6 +581,6 @@ USE `libreria_brenda`;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
-/*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;
+
 
 -- Dump completed on 2026-10-17  8:38:19

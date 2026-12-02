@@ -1,7 +1,8 @@
 package libreria.servlets;
 
 import java.io.IOException;
-import java.text.SimpleDateFormat;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import jakarta.servlet.ServletException;
@@ -21,7 +22,11 @@ public class ClienteServlet extends HttpServlet {
 
     // El JSON viaja como yyyy-MM-dd porque asi es como clientes.jsp
     // (formatearFecha) espera partir el string con split('-').
-    private static final SimpleDateFormat FORMATO_FECHA = new SimpleDateFormat("yyyy-MM-dd");
+    // Fase 2, auditoria #6: DateTimeFormatter es inmutable y thread-safe;
+    // el SimpleDateFormat estatico compartido no lo es (500 intermitentes
+    // bajo concurrencia).
+    private static final DateTimeFormatter FORMATO_FECHA =
+        DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneId.systemDefault());
 
     @Override
     protected void doGet(HttpServletRequest request,
@@ -47,7 +52,7 @@ public class ClienteServlet extends HttpServlet {
 
             Cliente c = clientes.get(i);
             String fechaRegistro = c.getFechaRegistro() != null
-                ? FORMATO_FECHA.format(c.getFechaRegistro())
+                ? FORMATO_FECHA.format(c.getFechaRegistro().toInstant())
                 : null;
 
             json.append("{")
@@ -100,7 +105,7 @@ public class ClienteServlet extends HttpServlet {
                 .append("\"id\":\"").append(escapar(p.getId())).append("\",")
                 .append("\"fecha\":");
             if (p.getFecha() != null) {
-                json.append("\"").append(FORMATO_FECHA.format(p.getFecha())).append("\"");
+                json.append("\"").append(FORMATO_FECHA.format(p.getFecha().toInstant())).append("\"");
             } else {
                 json.append("null");
             }

@@ -1,5 +1,5 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
-<%@ page import="java.util.*, libreria.dao.PedidoDAO, libreria.dao.ClienteDAO" %>
+<%@ page import="java.util.*, libreria.dao.PedidoDAO, libreria.dao.ClienteDAO, libreria.util.HtmlUtil" %>
 <%
     PedidoDAO pedidoDAO = new PedidoDAO();
     ClienteDAO clienteDAO = new ClienteDAO();
@@ -120,13 +120,13 @@
                     : estado;
           %>
             <tr>
-              <td><strong><%= idPed %></strong></td>
-              <td><%= cliente %></td>
+              <td><strong><%= HtmlUtil.escapar(idPed) %></strong></td>
+              <td><%= HtmlUtil.escapar(cliente) %></td>
               <td><%= fecha %></td>
               <td>S/ <%= String.format("%.2f", total) %></td>
               <td>
-                <span class="badge-estado estado-<%= estadoCss %>">
-                  <%= estadoDisplay %>
+                <span class="badge-estado estado-<%= HtmlUtil.escapar(estadoCss) %>">
+                  <%= HtmlUtil.escapar(estadoDisplay) %>
                 </span>
               </td>
               <td>

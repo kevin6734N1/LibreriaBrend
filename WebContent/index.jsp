@@ -80,7 +80,7 @@
       <% if ("cliente".equals(rolSesion) && nombreCliente != null) { %>
         <div class="cuenta-dropdown">
           <button class="cuenta-dropdown-btn" onclick="toggleCuentaMenu(event)" aria-haspopup="true" aria-expanded="false">
-            <img src="images/usuario.png" class="icon-img" alt=""> Hola, <%= nombreCliente.split(" ")[0] %> ▾
+            <img src="images/usuario.png" class="icon-img" alt=""> Hola, <%= libreria.util.HtmlUtil.escapar(nombreCliente.split(" ")[0]) %> ▾
           </button>
           <div class="cuenta-dropdown-menu" id="cuenta-dropdown-menu">
             <a href="pedidos.jsp">Mis Pedidos</a>
@@ -162,6 +162,7 @@
     <p style="margin-top:6px; font-size:0.8rem;">Proyecto académico - IHC G2 | ISC</p>
   </footer>
 
+  <script src="js/util.js"></script>
   <script src="js/carrito.js"></script>
   <script>
     // ================================================================
@@ -187,9 +188,14 @@
     function crearTarjetaProducto(p) {
       var imagen = (p.imagen && p.imagen.trim() !== '') ? p.imagen : 'images/productos.png';
       var categoria = (p.categoria || '').toLowerCase();
+      // Todo lo que el admin escribio en el producto es texto de usuario:
+      // pasa por escaparHtml() antes de tocar innerHTML (Fase 2, auditoria #1).
+      var imagenEsc = escaparHtml(imagen);
+      var nombreEsc = escaparHtml(p.nombre);
+      var etiquetaEsc = escaparHtml(p.etiqueta);
 
       var badge = (p.etiqueta && p.etiqueta.trim() !== '')
-        ? '<span class="badge-oferta">' + p.etiqueta + '</span>'
+        ? '<span class="badge-oferta">' + etiquetaEsc + '</span>'
         : '';
 
       // Misma regla de envío gratis que usa el carrito (>= S/30)
@@ -197,22 +203,20 @@
         ? '<p class="envio">✅ Envío gratis</p>'
         : '<p class="envio">✅ Envío gratis desde S/30</p>';
 
-      var nombreEscapado = p.nombre.replace(/'/g, "\\'");
-
       var card = document.createElement('div');
       card.className = 'producto-card';
       card.dataset.categoria = categoria;
       card.innerHTML =
         '<div class="img-wrap">' +
-          '<img src="' + imagen + '" alt="' + p.nombre.replace(/"/g, '&quot;') + '">' +
+          '<img src="' + imagenEsc + '" alt="' + nombreEsc + '">' +
         '</div>' +
         '<div class="info">' +
           badge +
-          '<p class="nombre">' + p.nombre + '</p>' +
+          '<p class="nombre">' + nombreEsc + '</p>' +
           '<p class="precio"><span>S/</span>' + p.precio.toFixed(2) + '</p>' +
           envio +
-          '<button type="button" class="btn-leer-voz" aria-pressed="false" aria-label="Leer en voz alta: ' + p.nombre.replace(/"/g, '&quot;') + '">🔊 Escuchar</button>' +
-          '<button class="btn-agregar" aria-label="Agregar ' + p.nombre.replace(/"/g, '&quot;') + ' al carrito" onclick="agregarCarrito(' + p.id + ", '" + nombreEscapado + "', " + p.precio + ')">' +
+          '<button type="button" class="btn-leer-voz" aria-pressed="false" aria-label="Leer en voz alta: ' + nombreEsc + '">🔊 Escuchar</button>' +
+          '<button class="btn-agregar" data-id="' + p.id + '" data-nombre="' + nombreEsc + '" data-precio="' + p.precio + '" aria-label="Agregar ' + nombreEsc + ' al carrito">' +
             '+ Agregar al carrito' +
           '</button>' +
         '</div>';
@@ -258,6 +262,18 @@
     }
 
     document.addEventListener('DOMContentLoaded', cargarProductos);
+
+    // Fase 2: el nombre del producto viaja en data-* (escapado) y el click
+    // se resuelve por delegacion; antes se inyectaba crudo en un onclick,
+    // con lo que un nombre maligno escapaba el atributo (auditoria #1).
+    document.addEventListener('DOMContentLoaded', function () {
+      var grid = document.getElementById('productos');
+      if (!grid) return;
+      grid.addEventListener('click', function (e) {
+        var btn = e.target.closest('.btn-agregar');
+        if (btn) agregarCarrito(Number(btn.dataset.id), btn.dataset.nombre, Number(btn.dataset.precio));
+      });
+    });
 
     function filtrar(cat) {
       const cards = document.querySelectorAll('.producto-card');

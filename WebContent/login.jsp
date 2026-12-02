@@ -84,11 +84,16 @@
     </div>
 
     <!-- Creds demo -->
-    <div style="margin-top:16px; background:#F5F5F5; border-radius:8px; padding:12px; font-size:0.78rem; color:#666; text-align:center;">
-      <strong>Demo local:</strong><br>
-      Cliente: cliente01@example.com / Cliente#2026<br>
-      Admin: admin@example.com / Admin#2026 + EMP-0001
-    </div>
+    <!-- Credenciales demo plegadas por defecto (Fase 2, auditoria #9):
+         solo sirven contra la BD demo local, no contra produccion, y no
+         deben quedar a la vista de cualquier visitante. -->
+    <details style="margin-top:16px; background:#F5F5F5; border-radius:8px; padding:10px 12px; font-size:0.78rem; color:#666; text-align:left;">
+      <summary style="cursor:pointer; font-weight:700;">Credenciales de demostraci&oacute;n local</summary>
+      <div style="margin-top:8px; text-align:center;">
+        Cliente: cliente01@example.com / Cliente#2026<br>
+        Admin: admin@example.com / Admin#2026 + EMP-0001
+      </div>
+    </details>
 
   </div>
 
