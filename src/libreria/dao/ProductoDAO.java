@@ -1,5 +1,7 @@
 package libreria.dao;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import libreria.models.Producto;
 import libreria.util.ConexionBD;
 
@@ -8,6 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ProductoDAO {
+
+    private static final Logger LOG = Logger.getLogger(ProductoDAO.class.getName());
 
     public List<Producto> listarTodos() {
 
@@ -40,7 +44,7 @@ public class ProductoDAO {
             }
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ProductoDAO", e);
         }
 
         return lista;
@@ -85,7 +89,7 @@ public class ProductoDAO {
                 if (keys.next()) return keys.getInt(1);
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ProductoDAO", e);
         }
         return -1;
     }
@@ -109,7 +113,7 @@ public class ProductoDAO {
             return ps.executeUpdate() == 1;
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ProductoDAO", e);
             return false;
         }
     }
@@ -124,7 +128,7 @@ public class ProductoDAO {
             return ps.executeUpdate() == 1;
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ProductoDAO", e);
             return false;
         }
     }
@@ -139,54 +143,13 @@ public class ProductoDAO {
             return ps.executeUpdate() == 1;
 
         } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    public Producto buscarPorId(int id) {
-        String sql = "SELECT p.*, c.nombre AS categoria FROM productos p " +
-                     "INNER JOIN categorias c ON p.categoria_id = c.id WHERE p.id = ?";
-        try (Connection con = ConexionBD.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-
-            ps.setInt(1, id);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    Producto p = new Producto();
-                    p.setId(rs.getInt("id"));
-                    p.setNombre(rs.getString("nombre"));
-                    p.setDescripcion(rs.getString("descripcion"));
-                    p.setPrecio(rs.getDouble("precio"));
-                    p.setStock(rs.getInt("stock"));
-                    p.setCategoria(rs.getString("categoria"));
-                    p.setImagen(rs.getString("imagen"));
-                    p.setActivo(rs.getBoolean("activo"));
-                    return p;
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return null;
-    }
-
-    public boolean descontarStock(int productoId, int cantidad) {
-        String sql = "UPDATE productos SET stock = stock - ? WHERE id = ? AND stock >= ?";
-        try (Connection con = ConexionBD.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, cantidad);
-            ps.setInt(2, productoId);
-            ps.setInt(3, cantidad);
-            return ps.executeUpdate() == 1;
-        } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ProductoDAO", e);
             return false;
         }
     }
 
     /**
-     * Igual que descontarStock(productoId, cantidad), pero participa de una
+     * Igual que descontarStock, pero participa de una
      * transaccion externa ya abierta (no abre ni cierra la conexion). La usa
      * PedidoDAO.crear() para que "crear pedido" y "descontar stock" sean una
      * sola operacion atomica: si no hay stock, no se crea el pedido.

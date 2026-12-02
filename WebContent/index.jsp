@@ -1,114 +1,19 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
 <html lang="es">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Librería Brenda | Tienda Online</title>
   <link rel="stylesheet" href="css/style.css">
-  <style>
-    .icon-img {
-      width: 24px;
-      height: 24px;
-      vertical-align: middle;
-    }
-    .cuenta-dropdown { position: relative; display: inline-block; }
-    .cuenta-dropdown-btn {
-      background: none;
-      border: none;
-      cursor: pointer;
-      font-family: inherit;
-      color: var(--azul-dark);
-      font-weight: 700;
-      font-size: 0.88rem;
-      padding: 7px 14px;
-      border-radius: 6px;
-      transition: background 0.2s;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .cuenta-dropdown-btn:hover { background: rgba(0,0,0,0.1); }
-    .cuenta-dropdown-menu {
-      display: none;
-      position: absolute;
-      right: 0;
-      top: 100%;
-      margin-top: 4px;
-      background: #fff;
-      border: 1px solid #e0e0e0;
-      border-radius: 8px;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
-      min-width: 170px;
-      z-index: 200;
-      overflow: hidden;
-    }
-    .cuenta-dropdown-menu.show { display: block; }
-    .cuenta-dropdown-menu a {
-      display: block;
-      padding: 10px 16px;
-      color: #333;
-      text-decoration: none;
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
-    .cuenta-dropdown-menu a:hover { background: #f2f5fb; }
-  </style>
 </head>
 <body>
 
   <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
 
-  <!-- ===== NAVBAR ===== -->
-  <nav class="navbar" aria-label="Navegación principal">
-    <a href="index.jsp" class="logo">
-      <img src="images/libro-logo.png" class="icon-img" style="width:32px; height:32px;" alt=""> 
-      Librería Brenda
-    </a>
-
-    <div class="search-bar">
-      <input type="text" id="busqueda" aria-label="Buscar productos" placeholder="Buscar libros, cuadernos, útiles...">
-      <button onclick="buscarProductos()" aria-label="Buscar">🔍</button>
-    </div>
-
-    <div class="navbar-links">
-      <%
-        String rolSesion = (String) session.getAttribute("rol");
-        String nombreCliente = (String) session.getAttribute("clienteNombre");
-      %>
-      <% if ("cliente".equals(rolSesion) && nombreCliente != null) { %>
-        <div class="cuenta-dropdown">
-          <button class="cuenta-dropdown-btn" onclick="toggleCuentaMenu(event)" aria-haspopup="true" aria-expanded="false">
-            <img src="images/usuario.png" class="icon-img" alt=""> Hola, <%= nombreCliente.split(" ")[0] %> ▾
-          </button>
-          <div class="cuenta-dropdown-menu" id="cuenta-dropdown-menu">
-            <a href="pedidos.jsp">Mis Pedidos</a>
-            <a href="LogoutServlet">Cerrar sesión</a>
-          </div>
-        </div>
-      <% } else if ("admin".equals(rolSesion)) { %>
-        <%-- Un administrador no es un comprador: se le lleva a su panel en
-             lugar de ofrecerle "Ingresar" o el carrito de compras. --%>
-        <a href="admin.jsp">
-          <img src="images/dashboard.png" class="icon-img" alt=""> Panel admin
-        </a>
-        <a href="LogoutServlet">Cerrar sesión</a>
-      <% } else { %>
-        <a href="login.jsp">
-          <img src="images/usuario.png" class="icon-img" alt="Cuenta"> Ingresar
-        </a>
-        <a href="registro.jsp">Registrarse</a>
-      <% } %>
-      <% if (!"admin".equals(rolSesion)) { %>
-      <a href="carrito.jsp" class="btn-carrito" style="position:relative">
-        <img src="images/carrito.png" class="icon-img" alt=""> 
-        Carrito
-        <span class="badge" id="carrito-badge" role="status" aria-live="polite" aria-label="Productos en el carrito">0</span>
-      </a>
-      <% } %>
-    </div>
-  </nav>
+  <!-- ===== NAVBAR (compartido: WEB-INF/jspf/navbar.jspf) ===== -->
+  <% request.setAttribute("navbar.busqueda", Boolean.TRUE); %>
+  <%@ include file="/WEB-INF/jspf/navbar.jspf" %>
 
   <main id="contenido-principal">
 
@@ -162,24 +67,10 @@
     <p style="margin-top:6px; font-size:0.8rem;">Proyecto académico - IHC G2 | ISC</p>
   </footer>
 
+  <script src="js/util.js"></script>
   <script src="js/carrito.js"></script>
+  <script src="js/menu-cuenta.js"></script>
   <script>
-    // ================================================================
-    //  MENÚ DE CUENTA (dropdown "Hola, {nombre}")
-    // ================================================================
-    function toggleCuentaMenu(e) {
-      e.stopPropagation();
-      var menu = document.getElementById('cuenta-dropdown-menu');
-      var abierto = menu ? menu.classList.toggle('show') : false;
-      e.currentTarget.setAttribute('aria-expanded', abierto ? 'true' : 'false');
-    }
-    document.addEventListener('click', function() {
-      var menu = document.getElementById('cuenta-dropdown-menu');
-      if (menu) menu.classList.remove('show');
-      var btn = document.querySelector('.cuenta-dropdown-btn');
-      if (btn) btn.setAttribute('aria-expanded', 'false');
-    });
-
     // ================================================================
     //  PRODUCTOS — cargados desde MySQL vía ProductoServlet
     //  (antes eran 10 tarjetas fijas escritas a mano en el HTML)
@@ -187,9 +78,14 @@
     function crearTarjetaProducto(p) {
       var imagen = (p.imagen && p.imagen.trim() !== '') ? p.imagen : 'images/productos.png';
       var categoria = (p.categoria || '').toLowerCase();
+      // Todo lo que el admin escribio en el producto es texto de usuario:
+      // pasa por escaparHtml() antes de tocar innerHTML (Fase 2, auditoria #1).
+      var imagenEsc = escaparHtml(imagen);
+      var nombreEsc = escaparHtml(p.nombre);
+      var etiquetaEsc = escaparHtml(p.etiqueta);
 
       var badge = (p.etiqueta && p.etiqueta.trim() !== '')
-        ? '<span class="badge-oferta">' + p.etiqueta + '</span>'
+        ? '<span class="badge-oferta">' + etiquetaEsc + '</span>'
         : '';
 
       // Misma regla de envío gratis que usa el carrito (>= S/30)
@@ -197,22 +93,20 @@
         ? '<p class="envio">✅ Envío gratis</p>'
         : '<p class="envio">✅ Envío gratis desde S/30</p>';
 
-      var nombreEscapado = p.nombre.replace(/'/g, "\\'");
-
       var card = document.createElement('div');
       card.className = 'producto-card';
       card.dataset.categoria = categoria;
       card.innerHTML =
         '<div class="img-wrap">' +
-          '<img src="' + imagen + '" alt="' + p.nombre.replace(/"/g, '&quot;') + '">' +
+          '<img src="' + imagenEsc + '" alt="' + nombreEsc + '">' +
         '</div>' +
         '<div class="info">' +
           badge +
-          '<p class="nombre">' + p.nombre + '</p>' +
+          '<p class="nombre">' + nombreEsc + '</p>' +
           '<p class="precio"><span>S/</span>' + p.precio.toFixed(2) + '</p>' +
           envio +
-          '<button type="button" class="btn-leer-voz" aria-pressed="false" aria-label="Leer en voz alta: ' + p.nombre.replace(/"/g, '&quot;') + '">🔊 Escuchar</button>' +
-          '<button class="btn-agregar" aria-label="Agregar ' + p.nombre.replace(/"/g, '&quot;') + ' al carrito" onclick="agregarCarrito(' + p.id + ", '" + nombreEscapado + "', " + p.precio + ')">' +
+          '<button type="button" class="btn-leer-voz" aria-pressed="false" aria-label="Leer en voz alta: ' + nombreEsc + '">🔊 Escuchar</button>' +
+          '<button class="btn-agregar" data-id="' + p.id + '" data-nombre="' + nombreEsc + '" data-precio="' + p.precio + '" aria-label="Agregar ' + nombreEsc + ' al carrito">' +
             '+ Agregar al carrito' +
           '</button>' +
         '</div>';
@@ -258,6 +152,18 @@
     }
 
     document.addEventListener('DOMContentLoaded', cargarProductos);
+
+    // Fase 2: el nombre del producto viaja en data-* (escapado) y el click
+    // se resuelve por delegacion; antes se inyectaba crudo en un onclick,
+    // con lo que un nombre maligno escapaba el atributo (auditoria #1).
+    document.addEventListener('DOMContentLoaded', function () {
+      var grid = document.getElementById('productos');
+      if (!grid) return;
+      grid.addEventListener('click', function (e) {
+        var btn = e.target.closest('.btn-agregar');
+        if (btn) agregarCarrito(Number(btn.dataset.id), btn.dataset.nombre, Number(btn.dataset.precio));
+      });
+    });
 
     function filtrar(cat) {
       const cards = document.querySelectorAll('.producto-card');

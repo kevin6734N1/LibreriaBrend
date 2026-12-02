@@ -20,20 +20,19 @@ catalina.out
 localhost.*.log
 hs_err_pid*.log
 *.hprof
-# Excepción: la evidencia textual de la auditoría vive en evidencias/logs/
-!docs/auditoria/evidencias/logs/
-!docs/auditoria/evidencias/logs/**
 
 # --- Configuración local con credenciales ---
 # La plantilla db.properties.example SÍ se versiona; las credenciales reales no.
 WebContent/WEB-INF/db.properties
-*.properties
-!docs/**/*.properties
+# Igual que db.properties: la plantilla n8n.properties.example se versiona,
+# el archivo real con la X-API-Key del copiloto admin nunca.
+WebContent/WEB-INF/n8n.properties
 *.env
 .env
 .env.*
-context.xml
-!docs/**/context.xml
+# context.xml SÍ se versiona desde Fase 3: el Resource del pool JNDI
+# (META-INF/context.xml) es configuración del producto, sin credenciales
+# distintas de las de desarrollo que ya documenta el README.
 *.jks
 *.keystore
 *.p12

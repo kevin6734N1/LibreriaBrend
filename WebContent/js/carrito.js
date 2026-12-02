@@ -9,7 +9,10 @@ function guardar() {
 }
 
 function agregarCarrito(id, nombre, precio) {
-  const item = carrito.find(i => i.nombre === nombre);
+  // Se agrupa por ID (identidad real del producto), no por nombre: dos
+  // productos distintos pueden llamarse igual y uno renombrado duplicaba
+  // la linea en vez de sumar (auditoria, bug de cobro).
+  const item = carrito.find(i => i.id === id);
   if (!item && carrito.length >= 10) {
     alert('Ya tienes 10 productos distintos en el carrito. Elimina alguno antes de agregar otro.');
     return;
@@ -45,7 +48,9 @@ function mostrarToast(nombre) {
     `;
     document.body.appendChild(t);
   }
-  t.innerHTML = `<img src="images/check.png" alt="" style="width:16px;height:16px;vertical-align:middle;margin-right:6px;">"${nombre}" añadido al carrito`;
+  // El nombre viene del catalogo (texto del admin): se escapa antes de
+  // tocar innerHTML (Fase 2, auditoria #1).
+  t.innerHTML = '<img src="images/check.png" alt="" style="width:16px;height:16px;vertical-align:middle;margin-right:6px;">"' + escaparHtml(nombre) + '" añadido al carrito';
   t.style.opacity = '1';
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => { t.style.opacity = '0'; }, 2500);
@@ -174,21 +179,24 @@ function renderCarrito() {
 
   carrito.forEach((it, idx) => {
     const sub = it.precio * it.qty;
+    // Fase 2 (auditoria #1): el nombre del producto es texto del admin;
+    // se escapa TODO (el .replace de comillas solo no cortaba la cadena).
+    const nombreEsc = escaparHtml(it.nombre);
     html += `
       <div class="carrito-item">
-        <div class="thumb"><img src="${it.icon || 'images/producto-generico.png'}" alt="" style="width:48px;height:48px;object-fit:contain;"></div>
+        <div class="thumb"><img src="${escaparHtml(it.icon || 'images/producto-generico.png')}" alt="" style="width:48px;height:48px;object-fit:contain;"></div>
         <div class="det">
-          <h4>${it.nombre}</h4>
+          <h4>${nombreEsc}</h4>
           <p class="precio-item">S/ ${it.precio.toFixed(2)} c/u</p>
           <div class="qty-ctrl">
-            <button class="qty-btn" aria-label="Disminuir cantidad de ${it.nombre.replace(/"/g, '&quot;')}" onclick="cambiarQty(${idx},-1)">−</button>
+            <button class="qty-btn" aria-label="Disminuir cantidad de ${nombreEsc}" onclick="cambiarQty(${idx},-1)">−</button>
             <span class="qty-num" aria-label="Cantidad">${it.qty}</span>
-            <button class="qty-btn" aria-label="Aumentar cantidad de ${it.nombre.replace(/"/g, '&quot;')}" onclick="cambiarQty(${idx},1)">+</button>
+            <button class="qty-btn" aria-label="Aumentar cantidad de ${nombreEsc}" onclick="cambiarQty(${idx},1)">+</button>
           </div>
         </div>
         <div style="text-align:right">
           <div style="font-family:Nunito,sans-serif;font-weight:900;font-size:1.05rem;">S/ ${sub.toFixed(2)}</div>
-          <button class="btn-eliminar" aria-label="Eliminar ${it.nombre.replace(/"/g, '&quot;')} del carrito" onclick="eliminarItem(${idx})"><img src="images/eliminar.png" alt="" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;"> Eliminar</button>
+          <button class="btn-eliminar" aria-label="Eliminar ${nombreEsc} del carrito" onclick="eliminarItem(${idx})"><img src="images/eliminar.png" alt="" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;"> Eliminar</button>
         </div>
       </div>`;
   });

@@ -1,5 +1,7 @@
 package libreria.servlets;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.PrintWriter;
@@ -18,6 +20,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Part;
+import libreria.util.JsonUtil;
+import libreria.util.Sesion;
 
 /**
  * ImagenProductoServlet - Libreria Brenda
@@ -48,6 +52,8 @@ import jakarta.servlet.http.Part;
                  maxRequestSize = ImagenProductoServlet.MAX_BYTES + 1024 * 1024)
 public class ImagenProductoServlet extends HttpServlet {
 
+    private static final Logger LOG = Logger.getLogger(ImagenProductoServlet.class.getName());
+
     private static final long serialVersionUID = 1L;
 
     static final long MAX_BYTES = 3L * 1024 * 1024;   // 3 MB
@@ -71,7 +77,7 @@ public class ImagenProductoServlet extends HttpServlet {
         // Defensa en profundidad: el AuthFilter ya exige admin, pero este
         // servlet escribe archivos en disco y no debe depender de una sola capa.
         HttpSession sesion = request.getSession(false);
-        if (sesion == null || !"admin".equals(sesion.getAttribute("rol"))) {
+        if (!Sesion.esAdmin(sesion)) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
             out.print("{\"ok\":false,\"error\":\"No autorizado. Inicia sesion como administrador.\"}");
             return;
@@ -128,7 +134,7 @@ public class ImagenProductoServlet extends HttpServlet {
             destino = carpetaDestino();
             Files.createDirectories(destino);
         } catch (IOException | IllegalStateException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ImagenProductoServlet", e);
             response.setStatus(500);
             out.print("{\"ok\":false,\"error\":\"No se pudo preparar la carpeta de imagenes en el servidor.\"}");
             return;
@@ -140,14 +146,14 @@ public class ImagenProductoServlet extends HttpServlet {
         try (InputStream entrada = archivo.getInputStream()) {
             Files.copy(entrada, archivoFinal, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en ImagenProductoServlet", e);
             response.setStatus(500);
             out.print("{\"ok\":false,\"error\":\"No se pudo guardar la imagen en el servidor.\"}");
             return;
         }
 
-        out.print("{\"ok\":true,\"imagen\":\"" + esc(CARPETA + "/" + nombreArchivo)
-                + "\",\"nombre\":\"" + esc(nombreArchivo)
+        out.print("{\"ok\":true,\"imagen\":\"" + JsonUtil.escapar(CARPETA + "/" + nombreArchivo)
+                + "\",\"nombre\":\"" + JsonUtil.escapar(nombreArchivo)
                 + "\",\"bytes\":" + Files.size(archivoFinal) + "}");
     }
 
@@ -217,8 +223,4 @@ public class ImagenProductoServlet extends HttpServlet {
         return base + "-" + UUID.randomUUID().toString().substring(0, 8) + "." + extension;
     }
 
-    private String esc(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\").replace("\"", "\\\"");
-    }
 }

@@ -7,11 +7,6 @@
   <title>Registro | Librería Brenda</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    .icon-img {
-      width: 24px;
-      height: 24px;
-      vertical-align: middle;
-    }
     .registro-icon {
       width: 64px;
       height: 64px;
@@ -62,7 +57,7 @@
 
     <div class="form-group">
       <label for="direccion">Dirección de entrega</label>
-      <input type="text" id="direccion" placeholder="Av. Lima 123, Miraflores" autocomplete="street-address">
+      <input type="text" id="direccion" placeholder="Av. Lima 123, Miraflores" autocomplete="street-address" maxlength="200">
     </div>
 
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">

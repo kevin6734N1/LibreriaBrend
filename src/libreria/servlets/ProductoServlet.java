@@ -11,6 +11,7 @@ import jakarta.servlet.http.*;
 import libreria.dao.CategoriaInvalidaException;
 import libreria.dao.ProductoDAO;
 import libreria.models.Producto;
+import libreria.util.JsonUtil;
 import libreria.util.ValidadorProducto;
 
 /**
@@ -50,13 +51,13 @@ public class ProductoServlet extends HttpServlet {
             if (i > 0) json.append(",");
             json.append("{")
                 .append("\"id\":").append(p.getId()).append(",")
-                .append("\"nombre\":\"").append(esc(p.getNombre())).append("\",")
-                .append("\"descripcion\":\"").append(esc(p.getDescripcion())).append("\",")
+                .append("\"nombre\":\"").append(JsonUtil.escapar(p.getNombre())).append("\",")
+                .append("\"descripcion\":\"").append(JsonUtil.escapar(p.getDescripcion())).append("\",")
                 .append("\"precio\":").append(p.getPrecio()).append(",")
                 .append("\"stock\":").append(p.getStock()).append(",")
-                .append("\"categoria\":\"").append(esc(p.getCategoria())).append("\",")
-                .append("\"imagen\":\"").append(esc(p.getImagen())).append("\",")
-                .append("\"etiqueta\":\"").append(esc(p.getEtiqueta())).append("\",")
+                .append("\"categoria\":\"").append(JsonUtil.escapar(p.getCategoria())).append("\",")
+                .append("\"imagen\":\"").append(JsonUtil.escapar(p.getImagen())).append("\",")
+                .append("\"etiqueta\":\"").append(JsonUtil.escapar(p.getEtiqueta())).append("\",")
                 .append("\"activo\":").append(p.isActivo())
                 .append("}");
         }
@@ -84,13 +85,13 @@ public class ProductoServlet extends HttpServlet {
                 p = leerProductoDeRequest(request);
             } catch (IllegalArgumentException formato) {
                 response.setStatus(400);
-                out.print("{\"ok\":false,\"error\":\"" + esc(formato.getMessage()) + "\"}");
+                out.print("{\"ok\":false,\"error\":\"" + JsonUtil.escapar(formato.getMessage()) + "\"}");
                 return;
             }
             List<String> errores = ValidadorProducto.validar(p);
             if (!errores.isEmpty()) {
                 response.setStatus(400);
-                out.print("{\"ok\":false,\"error\":\"" + esc(String.join(" | ", errores)) + "\"}");
+                out.print("{\"ok\":false,\"error\":\"" + JsonUtil.escapar(String.join(" | ", errores)) + "\"}");
                 return;
             }
             try {
@@ -104,7 +105,7 @@ public class ProductoServlet extends HttpServlet {
             } catch (CategoriaInvalidaException categoria) {
                 // No se asigna ninguna categoria "de respaldo" ni se escribe nada.
                 response.setStatus(400);
-                out.print("{\"ok\":false,\"error\":\"" + esc(categoria.getMessage()) + "\"}");
+                out.print("{\"ok\":false,\"error\":\"" + JsonUtil.escapar(categoria.getMessage()) + "\"}");
             }
 
         } else if ("editar".equals(accion)) {
@@ -113,13 +114,13 @@ public class ProductoServlet extends HttpServlet {
                 p = leerProductoDeRequest(request);
             } catch (IllegalArgumentException formato) {
                 response.setStatus(400);
-                out.print("{\"ok\":false,\"error\":\"" + esc(formato.getMessage()) + "\"}");
+                out.print("{\"ok\":false,\"error\":\"" + JsonUtil.escapar(formato.getMessage()) + "\"}");
                 return;
             }
             List<String> errores = ValidadorProducto.validar(p);
             if (!errores.isEmpty()) {
                 response.setStatus(400);
-                out.print("{\"ok\":false,\"error\":\"" + esc(String.join(" | ", errores)) + "\"}");
+                out.print("{\"ok\":false,\"error\":\"" + JsonUtil.escapar(String.join(" | ", errores)) + "\"}");
                 return;
             }
             try {
@@ -136,7 +137,7 @@ public class ProductoServlet extends HttpServlet {
                 out.print("{\"ok\":false,\"error\":\"El id del producto es inválido.\"}");
             } catch (CategoriaInvalidaException categoria) {
                 response.setStatus(400);
-                out.print("{\"ok\":false,\"error\":\"" + esc(categoria.getMessage()) + "\"}");
+                out.print("{\"ok\":false,\"error\":\"" + JsonUtil.escapar(categoria.getMessage()) + "\"}");
             }
 
         } else if ("toggleActivo".equals(accion) || "eliminar".equals(accion)) {
@@ -196,14 +197,5 @@ public class ProductoServlet extends HttpServlet {
         }
 
         return p;
-    }
-
-    private String esc(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t");
     }
 }

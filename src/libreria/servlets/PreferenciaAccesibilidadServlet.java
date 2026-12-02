@@ -12,6 +12,7 @@ import libreria.dao.ClienteDAO;
 import libreria.dao.PreferenciaAccesibilidadDAO;
 import libreria.models.Cliente;
 import libreria.models.PreferenciaAccesibilidad;
+import libreria.util.Sesion;
 
 /**
  * PreferenciaAccesibilidadServlet - Libreria Brenda
@@ -84,7 +85,7 @@ public class PreferenciaAccesibilidadServlet extends HttpServlet {
     private Integer obtenerClienteIdAutenticado(HttpServletRequest req) {
         HttpSession session = req.getSession(false);
         if (session != null) {
-            String email = (String) session.getAttribute("clienteEmail");
+            String email = (String) session.getAttribute(Sesion.CLIENTE_EMAIL);
             if (email != null) {
                 Cliente c = new ClienteDAO().buscarPorEmail(email);
                 if (c != null) return c.getId();

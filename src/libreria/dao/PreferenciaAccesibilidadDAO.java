@@ -1,5 +1,7 @@
 package libreria.dao;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import libreria.models.PreferenciaAccesibilidad;
 import libreria.util.ConexionBD;
 
@@ -10,6 +12,8 @@ import java.sql.*;
  * Acceso a datos para "preferencias_accesibilidad" (ODS10 / Ley 29973).
  */
 public class PreferenciaAccesibilidadDAO {
+
+    private static final Logger LOG = Logger.getLogger(PreferenciaAccesibilidadDAO.class.getName());
 
     /** Si el cliente todavia no tiene fila guardada, devuelve los valores por defecto (sin tocar la BD). */
     public PreferenciaAccesibilidad obtenerPorCliente(int clienteId) {
@@ -32,7 +36,7 @@ public class PreferenciaAccesibilidadDAO {
             }
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en PreferenciaAccesibilidadDAO", e);
         }
         return p;
     }
@@ -53,7 +57,7 @@ public class PreferenciaAccesibilidadDAO {
             return ps.executeUpdate() > 0;
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en PreferenciaAccesibilidadDAO", e);
             return false;
         }
     }

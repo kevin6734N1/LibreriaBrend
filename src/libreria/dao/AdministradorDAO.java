@@ -1,5 +1,7 @@
 package libreria.dao;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import libreria.models.Administrador;
 import libreria.util.ConexionBD;
 import libreria.util.PasswordUtil;
@@ -14,6 +16,8 @@ import java.sql.*;
  * tabla de verdad, con la contraseña hasheada con BCrypt.
  */
 public class AdministradorDAO {
+
+    private static final Logger LOG = Logger.getLogger(AdministradorDAO.class.getName());
 
     /** Valida email + password + codigo de empleado. Devuelve el Administrador si todo coincide, o null. */
     public Administrador validarLogin(String email, String password, String codigoEmpleado) {
@@ -31,7 +35,7 @@ public class AdministradorDAO {
                 }
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en AdministradorDAO", e);
         }
         return null;
     }
@@ -49,7 +53,7 @@ public class AdministradorDAO {
                 if (rs.next()) return mapear(rs);
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en AdministradorDAO", e);
         }
         return null;
     }

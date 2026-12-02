@@ -10,15 +10,7 @@ public class StockInsuficienteException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 
-    private final int productoId;
-    private final int cantidadSolicitada;
-
-    public StockInsuficienteException(String nombreProducto, int productoId, int cantidadSolicitada) {
+    public StockInsuficienteException(String nombreProducto, int cantidadSolicitada) {
         super("Stock insuficiente para \"" + nombreProducto + "\" (pediste " + cantidadSolicitada + ").");
-        this.productoId = productoId;
-        this.cantidadSolicitada = cantidadSolicitada;
     }
-
-    public int getProductoId() { return productoId; }
-    public int getCantidadSolicitada() { return cantidadSolicitada; }
 }

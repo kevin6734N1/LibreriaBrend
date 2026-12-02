@@ -1,6 +1,9 @@
 package libreria.dao;
 
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import libreria.models.CodigoPromo;
+import libreria.util.NegocioConstantes;
 import libreria.util.ConexionBD;
 
 import java.sql.*;
@@ -9,6 +12,8 @@ import java.time.ZoneId;
 
 /** CodigoPromoDAO - Libreria Brenda. Acceso a "codigos_promo" y "codigos_promo_usos". */
 public class CodigoPromoDAO {
+
+    private static final Logger LOG = Logger.getLogger(CodigoPromoDAO.class.getName());
 
     // Misma zona que usa ConexionBD (serverTimezone=America/Lima), sin depender de la del servidor.
     private static final ZoneId ZONA_LIMA = ZoneId.of("America/Lima");
@@ -74,16 +79,18 @@ public class CodigoPromoDAO {
             if (descuento <= 0) return Resultado.fallo("El código no aplica a este pedido.");
 
             // Evita que un codigo haga pagar MAS por el envio: si el subtotal ya
-            // alcanzaba el envio gratis y el descuento lo deja por debajo de S/30,
-            // el cliente pagaria mas con codigo que sin el (ej. LIBRO5 sobre S/32).
-            if (subtotal >= 30 && (subtotal - descuento) < 30) {
+            // alcanzaba el envio gratis y el descuento lo deja por debajo del
+            // umbral, el cliente pagaria mas con codigo que sin el (ej. LIBRO5
+            // sobre S/32). Umbral en NegocioConstantes (D3), no numero magico.
+            if (subtotal >= NegocioConstantes.ENVIO_GRATIS_DESDE
+                    && (subtotal - descuento) < NegocioConstantes.ENVIO_GRATIS_DESDE) {
                 return Resultado.fallo("Este código haría que pagues más por el envío. Prueba con otro.");
             }
 
             return Resultado.exito(promo, descuento);
 
         } catch (SQLException e) {
-            e.printStackTrace();
+            LOG.log(Level.SEVERE, "Error de BD en CodigoPromoDAO", e);
             return Resultado.fallo("No se pudo validar el código. Intenta de nuevo.");
         }
     }

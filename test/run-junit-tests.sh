@@ -20,7 +20,7 @@ case "$(uname -s)" in
 esac
 
 L="WebContent/WEB-INF/lib"
-JUNIT="$L/junit-platform-console-standalone-1.11.4.jar"
+JUNIT="lib/junit-platform-console-standalone-1.11.4.jar"
 CP_COMPILE="$JUNIT${SEP}$L/jbcrypt-0.4.jar${SEP}$L/mysql-connector-j-9.7.0.jar${SEP}lib/tomcat-11/*"
 CP_RUN="${OUT:-out/junit}${SEP}$L/jbcrypt-0.4.jar${SEP}$L/mysql-connector-j-9.7.0.jar"
 

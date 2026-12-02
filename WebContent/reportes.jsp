@@ -73,31 +73,33 @@
       <button class="periodo-btn" onclick="setPeriodo('anio', this)">Este anio</button>
     </div>
 
-    <!-- Stats -->
+    <!-- Stats: neutros hasta que ReporteServlet responda (Fase 2, auditoria
+         #9: antes habia 186 pedidos / S/14,280 / deltas inventados que se
+         mostraban como reales si la consulta fallaba). -->
     <div class="stats-grid">
       <div class="stat-card">
         <img src="images/pedidos.png" alt="">
-        <div class="stat-num" id="stat-pedidos">186</div>
+        <div class="stat-num" id="stat-pedidos">0</div>
         <div class="stat-label">Pedidos del periodo</div>
-        <span class="stat-delta delta-up" id="delta-pedidos">&#9650; 12.5%</span>
+        <span class="stat-delta" id="delta-pedidos" style="display:none;">&nbsp;</span>
       </div>
       <div class="stat-card">
         <img src="images/ventas.png" alt="">
-        <div class="stat-num" id="stat-ingresos" style="color:#00A650;">S/14,280</div>
+        <div class="stat-num" id="stat-ingresos" style="color:#00A650;">S/ 0.00</div>
         <div class="stat-label">Ingresos del periodo</div>
-        <span class="stat-delta delta-up" id="delta-ingresos">&#9650; 8.2%</span>
+        <span class="stat-delta" id="delta-ingresos" style="display:none;">&nbsp;</span>
       </div>
       <div class="stat-card">
         <img src="images/clientes.png" alt="">
-        <div class="stat-num" id="stat-clientes-nuevos">23</div>
+        <div class="stat-num" id="stat-clientes-nuevos">0</div>
         <div class="stat-label">Clientes nuevos</div>
-        <span class="stat-delta delta-down" id="delta-clientes">&#9660; 3.1%</span>
+        <span class="stat-delta" id="delta-clientes" style="display:none;">&nbsp;</span>
       </div>
       <div class="stat-card">
         <img src="images/check.png" alt="">
-        <div class="stat-num" id="stat-ticket" style="color:#1259C3;">S/76.78</div>
+        <div class="stat-num" id="stat-ticket" style="color:#1259C3;">S/ 0.00</div>
         <div class="stat-label">Ticket promedio</div>
-        <span class="stat-delta delta-up" id="delta-ticket">&#9650; 5.4%</span>
+        <span class="stat-delta" id="delta-ticket" style="display:none;">&nbsp;</span>
       </div>
     </div>
 
@@ -146,6 +148,7 @@
   </main>
 </div>
 
+<script src="js/util.js"></script>
 <script>
   // ================================================================
   //  REPORTES - Conectado a la base de datos via ReporteServlet
@@ -449,7 +452,7 @@
         '<li class="ranking-item">' +
           '<div class="ranking-pos ' + posClass + '">' + (i + 1) + '</div>' +
           '<div class="ranking-info">' +
-            '<div class="ranking-nombre">' + p.nombre + '</div>' +
+            '<div class="ranking-nombre">' + escaparHtml(p.nombre) + '</div>' +
             '<div class="ranking-meta">' + p.unidades + ' unidades vendidas</div>' +
           '</div>' +
           '<div class="ranking-valor">S/ ' + Number(p.ingresos).toFixed(2) + '</div>' +
@@ -472,7 +475,7 @@
         '<li class="ranking-item">' +
           '<div class="ranking-pos ' + posClass + '">' + (i + 1) + '</div>' +
           '<div class="ranking-info">' +
-            '<div class="ranking-nombre">' + c.nombre + '</div>' +
+            '<div class="ranking-nombre">' + escaparHtml(c.nombre) + '</div>' +
             '<div class="ranking-meta">' + c.pedidos + ' pedidos realizados</div>' +
           '</div>' +
           '<div class="ranking-valor">S/ ' + Number(c.gastado).toFixed(2) + '</div>' +
@@ -484,27 +487,36 @@
   // ================================================================
   //  EXPORTAR RESUMEN CSV (usa el ultimo dato cargado del servlet)
   // ================================================================
+  // RFC 4180: todo campo entre comillas y las comillas internas dobladas.
+  // Antes solo se citaba el nombre del producto SIN doblar las comillas
+  // internas: un nombre con " rompia la fila (CSV malformado, Fase 3).
+  function campoCsv(v) {
+    return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  }
+
   function exportarResumenCSV() {
     if (!ultimoDato) { alert('Espera a que carguen los datos antes de exportar.'); return; }
     var s = ultimoDato.stats || {};
     var filas = [
-      'Reporte Libreria Brenda - Periodo: ' + periodoActual,
-      '',
-      'Metrica,Valor',
-      'Pedidos,' + (s.pedidos || 0),
-      'Ingresos,S/' + (s.ingresos || 0),
-      'Clientes nuevos,' + (s.clientesNuevos || 0),
-      'Ticket promedio,S/' + Number(s.ticket || 0).toFixed(2),
-      '',
-      'Top productos,Unidades,Ingresos'
+      ['Reporte Libreria Brenda - Periodo: ' + periodoActual],
+      [],
+      ['Metrica', 'Valor'],
+      ['Pedidos', s.pedidos || 0],
+      ['Ingresos', 'S/' + (s.ingresos || 0)],
+      ['Clientes nuevos', s.clientesNuevos || 0],
+      ['Ticket promedio', 'S/' + Number(s.ticket || 0).toFixed(2)],
+      [],
+      ['Top productos', 'Unidades', 'Ingresos']
     ];
     var topProd = ultimoDato.topProductos || [];
     for (var i = 0; i < topProd.length; i++) {
       var p = topProd[i];
-      filas.push('"' + p.nombre + '",' + p.unidades + ',S/' + Number(p.ingresos).toFixed(2));
+      filas.push([p.nombre, p.unidades, 'S/' + Number(p.ingresos).toFixed(2)]);
     }
-    var csv = filas.join('\n');
-    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var csv = filas.map(function (fila) {
+      return fila.map(campoCsv).join(',');
+    }).join('\r\n');
+    var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;

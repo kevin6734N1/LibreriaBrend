@@ -11,6 +11,7 @@ import jakarta.servlet.annotation.WebFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import libreria.util.Sesion;
 
 /**
  * AuthFilter - Libreria Brenda
@@ -62,7 +63,7 @@ public class AuthFilter implements Filter {
         }
 
         HttpSession session = request.getSession(false);
-        boolean esAdmin = session != null && "admin".equals(session.getAttribute("rol"));
+        boolean esAdmin = Sesion.esAdmin(session);
 
         if (esAdmin) {
             chain.doFilter(req, res);

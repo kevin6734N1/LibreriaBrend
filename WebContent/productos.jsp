@@ -195,25 +195,14 @@
 <!-- Toast notificacion -->
 <div class="alert-toast" id="toast"></div>
 
+<script src="js/util.js"></script>
 <script>
   // ================================================================
-  //  DATOS DEMO — reemplazar por fetch a ProductoServlet cuando
-  //  este conectado a MySQL
-  //  Estructura compatible con Producto.java:
-  //  { id, nombre, descripcion, precio, stock, categoria, imagen, activo, etiqueta }
+  //  SIN datos demo (Fase 2, auditoria #9): el catalogo SIEMPRE viene de
+  //  ProductoServlet (MySQL). Si la consulta falla, la tabla queda vacia
+  //  en vez de mostrar un catalogo falso que nunca existio en la BD.
   // ================================================================
-  var productos = [
-    { id:1, nombre:'Pack Libros Escolares Primaria Completo 2026', descripcion:'Coleccion completa de libros para primaria.',        precio:89.90, stock:15, categoria:'Libros',    imagen:'images/productos/pack-libros.png',        activo:true,  etiqueta:'30% OFF' },
-    { id:2, nombre:'Cuaderno Universitario 100 hojas Cuadriculado', descripcion:'Cuaderno de 100 hojas cuadriculado.',              precio:8.50,  stock:80, categoria:'Cuadernos', imagen:'images/productos/agenda-escolar.png',      activo:true,  etiqueta:'' },
-    { id:3, nombre:'Set Lapiceros Faber-Castell x 24 colores',      descripcion:'Set de 24 lapiceros de colores Faber-Castell.',   precio:25.00, stock:40, categoria:'Lapiceros', imagen:'images/productos/lapiceros-faber.png',     activo:true,  etiqueta:'NUEVO' },
-    { id:4, nombre:'Mochila Escolar Resistente con Bolsillos',      descripcion:'Mochila resistente con bolsillos laterales.',     precio:65.00, stock:12, categoria:'Mochilas',  imagen:'images/productos/mochila-escolar.png',    activo:true,  etiqueta:'15% OFF' },
-    { id:5, nombre:'Caja de Acuarelas Profesional 48 colores',      descripcion:'Acuarelas profesionales de 48 colores.',          precio:38.90, stock:20, categoria:'Arte',      imagen:'images/productos/acuarelas.png',           activo:true,  etiqueta:'' },
-    { id:6, nombre:'Pizarra Acrilica 60x80cm con Marco Aluminio',   descripcion:'Pizarra acrilica de alta calidad.',               precio:120.00,stock:6,  categoria:'Oficina',   imagen:'images/productos/pizarra-acrilica.png',   activo:true,  etiqueta:'OFERTA' },
-    { id:7, nombre:'Diccionario de Matematicas Escolar Ilustrado',  descripcion:'Diccionario matematico para escolares.',          precio:45.00, stock:18, categoria:'Libros',    imagen:'images/productos/diccionario-matematicas.png', activo:true, etiqueta:'' },
-    { id:8, nombre:'Agenda Escolar 2026 Diseno Moderno',            descripcion:'Agenda escolar con diseno moderno.',              precio:18.00, stock:35, categoria:'Cuadernos', imagen:'images/productos/agenda-escolar.png',      activo:true,  etiqueta:'' },
-    { id:9, nombre:'Resma Papel Bond A4 75gr x 500 hojas',          descripcion:'Resma de papel bond A4.',                        precio:22.50, stock:4,  categoria:'Oficina',   imagen:'images/productos/resma-papel.png',         activo:true,  etiqueta:'HOT' },
-    { id:10,nombre:'Set Pinceles Artisticos x 12 unidades',         descripcion:'Set de 12 pinceles artisticos mixtos.',           precio:32.00, stock:3,  categoria:'Arte',      imagen:'images/productos/pinceles.png',            activo:false, etiqueta:'' }
-  ];
+  var productos = [];
 
   var nextId = 11;
   var editandoId = null;
@@ -277,15 +266,20 @@
 
       var toggleTxt = p.activo ? 'Desactivar' : 'Activar';
 
+      // Todo texto del producto es input del admin: se escapa antes de
+      // tocar innerHTML (Fase 2, auditoria #1).
+      var nombreEsc  = escaparHtml(p.nombre);
+      var imagenEsc  = escaparHtml(p.imagen);
+
       html +=
         '<tr>' +
-          '<td data-label="Imagen"><img src="' + p.imagen + '" class="prod-thumb" alt="' + p.nombre + '" onerror="this.src=\'images/productos.png\'"></td>' +
+          '<td data-label="Imagen"><img src="' + imagenEsc + '" class="prod-thumb" alt="' + nombreEsc + '" onerror="this.src=\'images/productos.png\'"></td>' +
           '<td data-label="Producto">' +
-            '<div class="prod-nombre">' + p.nombre + '</div>' +
-            '<div class="prod-desc">' + (p.descripcion || '') + '</div>' +
-            (p.etiqueta ? '<span style="background:#FFE600;color:#333;padding:2px 8px;border-radius:10px;font-size:0.7rem;font-weight:700;margin-top:4px;display:inline-block;">' + p.etiqueta + '</span>' : '') +
+            '<div class="prod-nombre">' + nombreEsc + '</div>' +
+            '<div class="prod-desc">' + escaparHtml(p.descripcion || '') + '</div>' +
+            (p.etiqueta ? '<span style="background:#FFE600;color:#333;padding:2px 8px;border-radius:10px;font-size:0.7rem;font-weight:700;margin-top:4px;display:inline-block;">' + escaparHtml(p.etiqueta) + '</span>' : '') +
           '</td>' +
-          '<td data-label="Categoría"><span class="badge-cat">' + p.categoria + '</span></td>' +
+          '<td data-label="Categoría"><span class="badge-cat">' + escaparHtml(p.categoria) + '</span></td>' +
           '<td data-label="Precio"><strong style="font-family:Nunito,sans-serif;font-size:1rem;">S/ ' + p.precio.toFixed(2) + '</strong></td>' +
           '<td data-label="Stock">' + stockHtml + '</td>' +
           '<td data-label="Estado">' + estadoHtml + '</td>' +

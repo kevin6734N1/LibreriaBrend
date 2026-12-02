@@ -13,48 +13,8 @@
   <title>Mi Carrito | Librería Brenda</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    .icon-img { width: 24px; height: 24px; vertical-align: middle; }
-    .cuenta-dropdown { position: relative; display: inline-block; }
-    .cuenta-dropdown-btn {
-      background: none;
-      border: none;
-      cursor: pointer;
-      font-family: inherit;
-      color: var(--azul-dark);
-      font-weight: 700;
-      font-size: 0.88rem;
-      padding: 7px 14px;
-      border-radius: 6px;
-      transition: background 0.2s;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .cuenta-dropdown-btn:hover { background: rgba(0,0,0,0.1); }
-    .cuenta-dropdown-menu {
-      display: none;
-      position: absolute;
-      right: 0;
-      top: 100%;
-      margin-top: 4px;
-      background: #fff;
-      border: 1px solid #e0e0e0;
-      border-radius: 8px;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
-      min-width: 170px;
-      z-index: 200;
-      overflow: hidden;
-    }
-    .cuenta-dropdown-menu.show { display: block; }
-    .cuenta-dropdown-menu a {
-      display: block;
-      padding: 10px 16px;
-      color: #333;
-      text-decoration: none;
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
-    .cuenta-dropdown-menu a:hover { background: #f2f5fb; }
+    /* El navbar y el menu de cuenta viven compartidos en css/style.css
+       (Fase 3); aqui solo quedan los estilos propios de la pagina. */
     .pago-metodos {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -84,42 +44,9 @@
 
   <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
 
-  <!-- NAVBAR -->
-  <nav class="navbar" aria-label="Navegación principal">
-    <a href="index.jsp" class="logo">
-      <img src="images/libro-logo.png" class="icon-img" style="width:32px;height:32px;" alt="">
-      Librería Brenda
-    </a>
-    <div class="search-bar">
-      <input type="text" placeholder="Buscar productos..." aria-label="Buscar productos">
-      <button aria-label="Buscar">&#128269;</button>
-    </div>
-    <div class="navbar-links">
-      <a href="index.jsp"><img src="images/inicio.png" class="icon-img" alt=""> Inicio</a>
-      <%
-        String rolSesion = (String) session.getAttribute("rol");
-        String nombreCliente = (String) session.getAttribute("clienteNombre");
-      %>
-      <% if ("cliente".equals(rolSesion) && nombreCliente != null) { %>
-        <div class="cuenta-dropdown">
-          <button class="cuenta-dropdown-btn" onclick="toggleCuentaMenu(event)" aria-haspopup="true" aria-expanded="false">
-            <img src="images/usuario.png" class="icon-img" alt=""> Hola, <%= nombreCliente.split(" ")[0] %> ▾
-          </button>
-          <div class="cuenta-dropdown-menu" id="cuenta-dropdown-menu">
-            <a href="pedidos.jsp">Mis Pedidos</a>
-            <a href="LogoutServlet">Cerrar sesión</a>
-          </div>
-        </div>
-      <% } else { %>
-        <a href="login.jsp"><img src="images/usuario.png" class="icon-img" alt=""> Mi cuenta</a>
-      <% } %>
-      <a href="carrito.jsp" class="btn-carrito" style="position:relative">
-        <img src="images/carrito.png" class="icon-img" alt=""> 
-        Carrito
-        <span class="badge" id="carrito-badge" role="status" aria-live="polite" aria-label="Productos en el carrito">0</span>
-      </a>
-    </div>
-  </nav>
+  <!-- NAVBAR (compartido: WEB-INF/jspf/navbar.jspf; sin barra de busqueda:
+       aqui era una barra muerta sin handler, auditoria Fase 3) -->
+  <%@ include file="/WEB-INF/jspf/navbar.jspf" %>
 
   <main id="contenido-principal">
 
@@ -185,7 +112,7 @@
         <label for="input-direccion" style="display:block; font-size:0.82rem; font-weight:700; color:#444; margin-bottom:5px;">
           Dirección de entrega
         </label>
-        <input type="text" id="input-direccion" placeholder="Ej: Av. Arequipa 1234, Miraflores"
+        <input type="text" id="input-direccion" placeholder="Ej: Av. Arequipa 1234, Miraflores" maxlength="200"
           style="width:100%; box-sizing:border-box; padding:10px 12px; border:1.5px solid #ddd; border-radius:8px; font-family:'Lato',sans-serif; font-size:0.9rem; margin-bottom:14px;">
 
         <span id="lbl-pago" style="display:block; font-size:0.82rem; font-weight:700; color:#444; margin-bottom:8px;">
@@ -247,23 +174,13 @@
     </p>
   </footer>
 
+  <script src="js/util.js"></script>
   <script src="js/carrito.js"></script>
+  <script src="js/menu-cuenta.js"></script>
   <script>
     // ================================================================
-    //  MENÚ DE CUENTA (dropdown "Hola, {nombre}")
+    //  CARRITO: cantidades, promo y checkout
     // ================================================================
-    function toggleCuentaMenu(e) {
-      e.stopPropagation();
-      var menu = document.getElementById('cuenta-dropdown-menu');
-      var abierto = menu ? menu.classList.toggle('show') : false;
-      e.currentTarget.setAttribute('aria-expanded', abierto ? 'true' : 'false');
-    }
-    document.addEventListener('click', function() {
-      var menu = document.getElementById('cuenta-dropdown-menu');
-      if (menu) menu.classList.remove('show');
-      var btn = document.querySelector('.cuenta-dropdown-btn');
-      if (btn) btn.setAttribute('aria-expanded', 'false');
-    });
 
     function seleccionarPago(el) {
       document.querySelectorAll('.pago-card').forEach(c => {
@@ -296,6 +213,17 @@
         return;
       }
 
+      // Fase 2 (auditoria #11): el boton se deshabilita de verdad mientras
+      // el pedido viaja. Antes btn/btnHtmlOriginal no existian en este ambito
+      // (ReferenceError), con lo que un doble clic podia registrar el pedido
+      // dos veces y el error de conexion nunca se mostraba.
+      const btn = document.querySelector('.btn-comprar');
+      const btnHtmlOriginal = btn ? btn.innerHTML : '';
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = 'Procesando...';
+      }
+
       guardarPedidoEnDB(carrito, direccion, pago)
         .then(data => {
           if (data.ok) {
@@ -304,19 +232,19 @@
             alert('¡Pedido realizado con éxito!\n\nNúmero: ' + data.id);
             window.location.href = 'pedidos.jsp';
           } else {
+            if (btn) { btn.disabled = false; btn.innerHTML = btnHtmlOriginal; }
             if (data.requiereLogin) {
               alert('Inicia sesión para registrar tu pedido. Te llevaremos al inicio de sesión.');
               window.location.href = 'login.jsp';
               return;
             }
             alert('No se pudo completar el pedido:\n' + (data.error || 'Error desconocido.'));
-            if (btn) { btn.disabled = false; btn.innerHTML = btnHtmlOriginal; }
           }
         })
         .catch(err => {
           console.error(err);
-          alert('No se pudo conectar con el servidor. Verifica tu conexión e intenta de nuevo.');
           if (btn) { btn.disabled = false; btn.innerHTML = btnHtmlOriginal; }
+          alert('No se pudo conectar con el servidor. Verifica tu conexión e intenta de nuevo.');
         });
     }
 

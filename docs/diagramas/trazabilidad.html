@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Librería Brenda — Trazabilidad</title>
+<style>
+  :root{
+    --paper:#F5F5F5; --paper-2:#EDEDED; --ink:#333333; --muted:#666666; --soft:#666666;
+    --rule:rgba(51,51,51,0.12); --rule-solid:#E0E0E0;
+    --accent:#1259C3; --accent-tint:rgba(255,230,0,0.16); --link:#0a3e8f;
+    --font-title:'Instrument Serif',Georgia,'Times New Roman',serif;
+    --font-sans:'Geist','Segoe UI',system-ui,sans-serif;
+    --font-mono:'Geist Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;padding:0 24px 48px;background:var(--paper);color:var(--ink);
+    font-family:var(--font-sans);font-size:15px;line-height:1.55;}
+  .wrap{max-width:1100px;margin:0 auto;}
+  header{padding:48px 0 24px;border-bottom:1px solid var(--rule);}
+  .eyebrow{font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:0.18em;
+    text-transform:uppercase;color:var(--accent);margin:0 0 8px;}
+  h1{font-family:var(--font-title);font-weight:400;font-size:34px;line-height:1.15;margin:0 0 8px;}
+  .subtitle{color:var(--muted);margin:0 0 20px;max-width:64ch;}
+  nav{display:flex;flex-wrap:wrap;gap:8px;}
+  nav a{font-family:var(--font-mono);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;
+    text-decoration:none;color:var(--link);border:1px solid var(--rule-solid);border-radius:6px;padding:6px 12px;}
+  nav a:hover{border-color:var(--accent);color:var(--accent);}
+  section{padding-top:40px;}
+  h2{font-family:var(--font-sans);font-weight:600;font-size:19px;margin:0 0 4px;}
+  h2 .sec{font-family:var(--font-mono);font-weight:500;font-size:11px;color:var(--accent);
+    letter-spacing:0.14em;margin-right:8px;}
+  .desc{color:var(--muted);margin:0 0 20px;max-width:72ch;font-size:14px;}
+  .diagram-container{width:100%;overflow-x:auto;}
+  .diagram-container svg{width:100%;min-width:960px;display:block;height:auto;}
+  @media print{
+    .diagram-container{overflow-x:visible;}
+    .diagram-container svg{min-width:0;}
+  }
+  table.matrix{width:100%;border-collapse:collapse;background:#FFFFFF;border:1px solid var(--rule);}
+  table.matrix th,table.matrix td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--rule);font-size:13px;vertical-align:top;}
+  table.matrix th{font-family:var(--font-mono);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;
+    color:var(--muted);font-weight:500;white-space:nowrap;}
+  table.matrix tr:last-child td{border-bottom:none;}
+  td.id{font-family:var(--font-mono);color:var(--link);white-space:nowrap;font-size:12px;}
+  td.test{color:var(--muted);font-size:12px;}
+  table.matrix strong{color:var(--ink);}
+  footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--rule);
+    font-family:var(--font-mono);font-size:11px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Librería Brenda · Portafolio · Calidad y Pruebas de Software</p>
+  <h1>Matriz de trazabilidad</h1>
+  <p class="subtitle">HU ↔ RF ↔ Caso de uso ↔ cobertura de pruebas. <strong>Estado FINAL</strong>
+  (tras el refactor 2026, Fase 5): todo lo planificado en Fases 1-2 existe y corre. Reemplaza la
+  tabla que vivía en <code>docs/producto/sprint0/trazabilidad.md</code>.</p>
+  <nav>
+    <a href="#cadena">Cadena del dinero</a>
+    <a href="#matriz">Matriz HU–RF–CU</a>
+    <a href="#rnf">Trazabilidad RNF</a>
+  </nav>
+</header>
+
+<!-- ============ Cadena del flujo de dinero ============ -->
+<section id="cadena">
+  <h2><span class="sec">§1</span>Cadena de trazabilidad del flujo de dinero</h2>
+  <p class="desc">Los 4 tests del dinero existen y están verdes desde Fase 2. Cada historia baja
+  por su requisito y su caso de uso hasta la prueba que la vigila.</p>
+  <div class="diagram-container">
+  <svg viewBox="0 0 1240 620" role="img" aria-labelledby="traz-title traz-desc" font-family="'Geist','Segoe UI',system-ui,sans-serif">
+    <title id="traz-title">Cadena de trazabilidad del flujo de dinero</title>
+    <desc id="traz-desc">Cuatro historias de usuario del dinero enlazadas por requisitos y casos de uso hasta sus cuatro pruebas transaccionales.</desc>
+    <rect x="0" y="0" width="1240" height="620" fill="#F5F5F5"/>
+    <defs>
+      <marker id="traz-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#666666"/>
+      </marker>
+    </defs>
+
+    <!-- encabezados de columna -->
+    <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="11" letter-spacing="0.12em" fill="#666666">
+      <text x="40" y="36">HISTORIAS DE USUARIO</text>
+      <text x="380" y="36">REQUERIMIENTOS</text>
+      <text x="720" y="36">CASOS DE USO</text>
+      <text x="1010" y="36">TESTS DEL DINERO (F1–F2)</text>
+    </g>
+
+    <!-- aristas -->
+    <g stroke="#666666" stroke-width="1.2" fill="none" marker-end="url(#traz-arrow)">
+      <line x1="280" y1="90" x2="376" y2="90"/>
+      <line x1="620" y1="90" x2="716" y2="90"/>
+      <line x1="960" y1="90" x2="1006" y2="100"/>
+      <line x1="280" y1="250" x2="376" y2="250"/>
+      <line x1="620" y1="250" x2="716" y2="250"/>
+      <line x1="960" y1="250" x2="1006" y2="260"/>
+      <line x1="280" y1="410" x2="376" y2="410"/>
+      <line x1="620" y1="410" x2="716" y2="410"/>
+      <line x1="960" y1="410" x2="1006" y2="420"/>
+      <line x1="280" y1="530" x2="376" y2="530"/>
+      <line x1="620" y1="530" x2="716" y2="530"/>
+      <line x1="960" y1="530" x2="1006" y2="540"/>
+    </g>
+    <!-- vínculo mismo caso de negocio -->
+    <path d="M 840 438 V 496" stroke="#1259C3" stroke-width="1" stroke-dasharray="5,4" fill="none" marker-end="url(#traz-arrow)"/>
+    <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" fill="#1259C3">
+      <rect x="850" y="452" width="200" height="14" fill="#F5F5F5"/>
+      <text x="854" y="463">mismo caso de negocio (D2)</text>
+    </g>
+
+    <!-- HU -->
+    <g font-size="12">
+      <rect x="40" y="62" width="240" height="56" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="56" y="85" font-weight="600" fill="#333333">HU-10</text>
+      <text x="56" y="103" fill="#666666" font-size="11">Confirmar pedido</text>
+      <rect x="40" y="222" width="240" height="56" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="56" y="245" font-weight="600" fill="#333333">HU-16</text>
+      <text x="56" y="263" fill="#666666" font-size="11">Emitir comprobantes</text>
+      <rect x="40" y="382" width="240" height="56" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="56" y="405" font-weight="600" fill="#333333">HU-12</text>
+      <text x="56" y="423" fill="#666666" font-size="11">Cancelar (cliente)</text>
+      <rect x="40" y="502" width="240" height="56" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="56" y="525" font-weight="600" fill="#333333">HU-17</text>
+      <text x="56" y="543" fill="#666666" font-size="11">Cancelar (admin)</text>
+    </g>
+
+    <!-- RF -->
+    <g font-size="12">
+      <rect x="380" y="62" width="240" height="56" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="396" y="85" font-weight="600" fill="#333333">RF-09</text>
+      <text x="396" y="103" fill="#666666" font-size="11">Confirmar pedido (checkout)</text>
+      <rect x="380" y="222" width="240" height="56" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="396" y="245" font-weight="600" fill="#333333">RF-15</text>
+      <text x="396" y="263" fill="#666666" font-size="11">Pedidos y comprobantes</text>
+      <rect x="380" y="382" width="240" height="176" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="396" y="405" font-weight="600" fill="#333333">RF-11</text>
+      <text x="396" y="423" fill="#666666" font-size="11">Cancelar pedido</text>
+      <text x="396" y="521" fill="#666666" font-size="10" font-family="'Geist Mono',ui-monospace,Consolas,monospace">Cliente: solo sus PENDIENTE.</text>
+      <text x="396" y="537" fill="#666666" font-size="10" font-family="'Geist Mono',ui-monospace,Consolas,monospace">Admin: también CONFIRMADO.</text>
+    </g>
+
+    <!-- CU -->
+    <g font-size="12">
+      <rect x="720" y="62" width="240" height="56" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="736" y="85" font-weight="600" fill="#333333">CU-C-03</text>
+      <text x="736" y="103" fill="#666666" font-size="11">Confirmar pedido</text>
+      <rect x="720" y="222" width="240" height="56" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="736" y="245" font-weight="600" fill="#333333">CU-A-05</text>
+      <text x="736" y="263" fill="#666666" font-size="11">Emitir comprobante</text>
+      <rect x="720" y="382" width="240" height="56" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="736" y="405" font-weight="600" fill="#333333">CU-C-05</text>
+      <text x="736" y="423" fill="#666666" font-size="11">Cancelar pendiente</text>
+      <rect x="720" y="502" width="240" height="56" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+      <text x="736" y="525" font-weight="600" fill="#333333">CU-A-06</text>
+      <text x="736" y="543" fill="#666666" font-size="11">Cancelar pedido</text>
+    </g>
+
+    <!-- tests -->
+    <g font-size="11" font-family="'Geist Mono',ui-monospace,Consolas,monospace">
+      <rect x="1010" y="62" width="220" height="76" rx="6" fill="#FFFFFF" stroke="#1259C3" stroke-width="1.4"/>
+      <text x="1026" y="86" fill="#333333" font-weight="600">Checkout transaccional:</text>
+      <text x="1026" y="103" fill="#666666">pedido + stock + cupón</text>
+      <text x="1026" y="120" fill="#666666">PedidoDAODineroTest</text>
+      <rect x="1010" y="222" width="220" height="76" rx="6" fill="#FFFFFF" stroke="#1259C3" stroke-width="1.4"/>
+      <text x="1026" y="246" fill="#333333" font-weight="600">CONFIRMADO emite 1</text>
+      <text x="1026" y="263" fill="#666666">comprobante, no duplica</text>
+      <rect x="1010" y="382" width="220" height="76" rx="6" fill="#FFFFFF" stroke="#1259C3" stroke-width="1.4"/>
+      <text x="1026" y="406" fill="#333333" font-weight="600">Cancelar cliente: repone</text>
+      <text x="1026" y="423" fill="#666666">stock, libera cupón</text>
+      <rect x="1010" y="502" width="220" height="76" rx="6" fill="#FFFFFF" stroke="#1259C3" stroke-width="1.4"/>
+      <text x="1026" y="526" fill="#333333" font-weight="600">Cancelar admin = cancelar</text>
+      <text x="1026" y="543" fill="#666666">cliente (mismos efectos D2)</text>
+    </g>
+  </svg>
+  </div>
+</section>
+
+<!-- ============ Matriz ============ -->
+<section id="matriz">
+  <h2><span class="sec">§2</span>Matriz HU ↔ RF ↔ CU ↔ prueba (estado final)</h2>
+  <p class="desc">Las 19 historias de usuario, cada una con su requisito, su caso de uso y el test
+  que la cubre en el estado final del refactor.</p>
+  <table class="matrix">
+    <thead><tr><th>HU</th><th>RF</th><th>Caso de uso</th><th>Test que lo cubre (estado final)</th></tr></thead>
+    <tbody>
+      <tr><td class="id">HU-01</td><td class="id">RF-01</td><td class="id">CU-V-03</td><td class="test">RegistroServlet: límites y rechazos en humo IT-01</td></tr>
+      <tr><td class="id">HU-02</td><td class="id">RF-02</td><td class="id">CU-V-04</td><td class="test"><code>rf02-login-tests.sh</code> (62 checks), <code>ClienteDAOLoginTest</code>, <code>AdministradorDAOLoginTest</code></td></tr>
+      <tr><td class="id">HU-03</td><td class="id">RF-03</td><td class="id">CU-V-04</td><td class="test"><code>rf03-bloqueo-tests.sh</code> (29), <code>ControlIntentosLoginTest</code></td></tr>
+      <tr><td class="id">HU-04</td><td class="id">RF-04</td><td class="id">CU-C-07</td><td class="test">humo <code>http-tests.sh</code> (114)</td></tr>
+      <tr><td class="id">HU-05</td><td class="id">RF-05</td><td class="id">CU-V-01</td><td class="test">humo (catálogo real, demo fuera desde F2)</td></tr>
+      <tr><td class="id">HU-06</td><td class="id">RF-06</td><td class="id">CU-V-02</td><td class="test">humo (búsqueda)</td></tr>
+      <tr><td class="id">HU-07</td><td class="id">RF-13</td><td class="id">CU-A-02</td><td class="test">humo IT-04 (CRUD con validaciones) + <strong>IT-08 (subida de imagen con firma binaria)</strong></td></tr>
+      <tr><td class="id">HU-08</td><td class="id">RF-07</td><td class="id">CU-C-01</td><td class="test"><strong>F1: <code>PedidoDAODineroTest</code> crear con stock insuficiente → rollback total</strong>; límites de carrito en humo</td></tr>
+      <tr><td class="id">HU-09</td><td class="id">RF-08</td><td class="id">CU-C-02</td><td class="test"><strong>F1: <code>CodigoPromoDAOValidarTest</code></strong> (vigencia, límite, anti-envío, vacío)</td></tr>
+      <tr><td class="id">HU-10</td><td class="id">RF-09</td><td class="id">CU-C-03</td><td class="test"><strong>F1: <code>PedidoDAODineroTest</code></strong> checkout transaccional + cupón ya usado → rollback</td></tr>
+      <tr><td class="id">HU-11</td><td class="id">RF-10</td><td class="id">CU-C-04</td><td class="test">humo + <strong>F4: <code>ReporteDAOTest.listarPedidos</code></strong> (DTO completo)</td></tr>
+      <tr><td class="id">HU-12</td><td class="id">RF-11</td><td class="id">CU-C-05</td><td class="test"><strong>F1: <code>PedidoDAODineroTest</code> cancelar cliente → repone stock, libera cupón</strong> + rechazos (ajeno, confirmado)</td></tr>
+      <tr><td class="id">HU-13</td><td class="id">RF-12</td><td class="id">CU-C-06</td><td class="test"><strong>F4: humo IT-08</strong> (guardar preferencia, persistencia BD, tipo inválido, anónimo sin perfil)</td></tr>
+      <tr><td class="id">HU-14</td><td class="id">RF-16</td><td class="id">CU-A-01, CU-A-07</td><td class="test"><strong>F4: humo IT-08</strong> (ReporteServlet 4 periodos, stats D5) + <strong><code>ReporteDAOTest</code></strong> (6 tests)</td></tr>
+      <tr><td class="id">HU-15</td><td class="id">RF-15</td><td class="id">CU-A-04</td><td class="test"><strong>F1: cambiarEstado admin ≡ cancelar cliente (D2)</strong> + <strong>estado inválido/inexistente/ENVIADO rechazados</strong>; QA-S4-03 (61)</td></tr>
+      <tr><td class="id">HU-16</td><td class="id">RF-15, D5</td><td class="id">CU-A-05</td><td class="test"><strong>F1: CONFIRMADO emite 1 comprobante, no duplica</strong>; stats D5 en IT-08</td></tr>
+      <tr><td class="id">HU-17</td><td class="id">RF-11</td><td class="id">CU-A-06</td><td class="test"><strong>F1: cancelar admin (verde desde F2)</strong> — mismos efectos D2 que el cliente</td></tr>
+      <tr><td class="id">HU-18</td><td class="id">RF-14</td><td class="id">CU-A-03</td><td class="test">humo (directorio clientes, VIP)</td></tr>
+      <tr><td class="id">HU-19</td><td class="id">RF-17</td><td class="id">CU-V-05, CU-S-01/02</td><td class="test"><strong>F4: humo IT-08</strong> (chat passthrough con/sin sesión; webhook n8n verificado vivo)</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ RNF ============ -->
+<section id="rnf">
+  <h2><span class="sec">§3</span>Trazabilidad RNF (estado final)</h2>
+  <table class="matrix">
+    <thead><tr><th>RNF</th><th>Vigilado por</th><th>Estado</th></tr></thead>
+    <tbody>
+      <tr><td class="id">RNF-01</td><td class="test">BCrypt</td><td class="test">tests DAO login — ✓ cubierto</td></tr>
+      <tr><td class="id">RNF-02</td><td class="test">RBAC</td><td class="test"><code>rf02-login-tests.sh</code> + AuthFilter — ✓ cubierto</td></tr>
+      <tr><td class="id">RNF-03</td><td class="test">XSS</td><td class="test"><code>HtmlUtilTest</code> + greps de auditoría de fase — ✓ cubierto</td></tr>
+      <tr><td class="id">RNF-04</td><td class="test">SQLi</td><td class="test">revisión + PreparedStatement en 100 % de consultas — ✓ cubierto</td></tr>
+      <tr><td class="id">RNF-05</td><td class="test">error-page</td><td class="test"><code>web.xml</code> + error.jsp (auditor F2) — ✓ cubierto</td></tr>
+      <tr><td class="id">RNF-06</td><td class="test">rendimiento</td><td class="test">JMeter re-medido en F3 y F5; pool nativo JNDI — ✓ referencia vigente</td></tr>
+      <tr><td class="id">RNF-09</td><td class="test">dinero transaccional</td><td class="test"><strong>F1: red completa</strong> + logging JUL desde F4 — ✓ cubierto</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<footer>
+  Fuente: docs/producto/sprint0/trazabilidad.md (recuperada del historial, commit 93d7762) ·
+  Cruzada con docs/calidad/README.md y docs/producto/requisitos.md ·
+  Archivo autocontenido, sin dependencias de red.
+</footer>
+
+</div>
+</body>
+</html>

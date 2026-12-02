@@ -5,7 +5,7 @@
 [![Apache Tomcat](https://img.shields.io/badge/Tomcat-11-yellow.svg)](https://tomcat.apache.org/)
 [![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1.svg)](https://www.mysql.com/)
 [![JUnit 5](https://img.shields.io/badge/JUnit-5-25A162.svg)](https://junit.org/junit5/)
-[![CI](https://github.com/kevinurbe/LibreriaBrend/actions/workflows/junit.yml/badge.svg)](.github/workflows/junit.yml)
+[![CI](https://github.com/kevin6734N1/LibreriaBrend/actions/workflows/junit.yml/badge.svg)](.github/workflows/junit.yml)
 
 **Librería Brenda** es una aplicación web integral de comercio electrónico y gestión comercial desarrollada bajo la arquitectura **MVC** en **Java EE / Jakarta EE** (Servlets 6, JSP, JDBC) con persistencia en **MySQL 8.4**.
 
@@ -25,7 +25,8 @@ Adicionalmente, el proyecto incorpora un enfoque sistemático de **Aseguramiento
   - [1. Configuración de Base de Datos](#1-configuración-de-base-de-datos)
   - [2. Configuración de la Conexión](#2-configuración-de-la-conexión)
   - [3. Compilación y Despliegue en Tomcat](#3-compilación-y-despliegue-en-tomcat)
-  - [4. Credenciales de Demostración y Prueba](#4-credenciales-de-demostración-y-prueba)
+  - [4. Configuración del Copiloto n8n (Chat con IA)](#4-configuración-del-copiloto-n8n-chat-con-ia)
+  - [5. Credenciales de Demostración y Prueba](#5-credenciales-de-demostración-y-prueba)
 - [Estrategia de Calidad y Pruebas (QA)](#estrategia-de-calidad-y-pruebas-qa)
   - [Pruebas Unitarias y de Persistencia (JUnit 5)](#pruebas-unitarias-y-de-persistencia-junit-5)
   - [Pruebas de Integración HTTP de Extremo a Extremo](#pruebas-de-integración-http-de-extremo-a-extremo)
@@ -90,7 +91,7 @@ El proyecto implementa el patrón de arquitectura **MVC (Modelo-Vista-Controlado
 - **Lenguaje:** Java 21 (LTS) — probado en OpenJDK / Eclipse Temurin 21.
 - **Servidor de Aplicaciones:** Apache Tomcat 11.
 - **Estándares Web:** Jakarta EE 10 (Jakarta Servlet 6.0, Jakarta Server Pages 3.1).
-- **Persistencia:** JDBC nativo con transacciones explícitas (`setAutoCommit(false)`), consultas preparadas (`PreparedStatement`) y pool de conexiones configurable.
+- **Persistencia:** JDBC nativo con transacciones explícitas (`setAutoCommit(false)`), consultas preparadas (`PreparedStatement`) y pool de conexiones **nativo de Tomcat** (JNDI, `META-INF/context.xml`); fuera del contenedor (tests DAO de la CI) se usa `DriverManager` directo.
 - **Motor de Base de Datos:** MySQL 8.4 LTS (InnoDB), en Docker (`mysql:8.4`).
 - **Frontend:** HTML5 semántico, CSS3 sin dependencias pesadas y JavaScript nativo asíncrono (`fetch`).
 - **Seguridad:** BCrypt (`jbcrypt-0.4.jar`).
@@ -108,27 +109,31 @@ LibreriaBrend/
 │   ├── fixtures_test.sql       # Datos de prueba controlados
 │   ├── demo/                   # Datos sintéticos para demostración local
 │   └── backup/                 # Respaldo histórico saneado
-├── docs/                       # Documentación técnica, diseño y aseguramiento de calidad
-│   ├── producto/               # Diagramas de casos de uso y reporte del panel de administración
-│   ├── QA/                     # Matrices de prueba (RF02, RF03), TDD, evidencias y reportes
-│   ├── auditoria/              # Auditorías de seguridad, integridad y verificación de datos
-│   └── historial/              # Registro detallado de cambios y versiones
-├── lib/tomcat-11/              # APIs de Tomcat 11 para compilación en entornos desacoplados
+├── docs/                       # Documentación del sistema final
+│   ├── arquitectura.md         # Documento arc42: contexto, bloques, ejecución, riesgos
+│   ├── diagramas/              # Versiones visuales HTML: arquitectura, casos de uso, decisiones,
+│   │                           # modelo de datos, trazabilidad y calidad
+│   ├── producto/               # Requisitos, casos de uso, decisiones D1-D6, modelo de datos y glosario
+│   ├── sprints/                # Sprint 0 (refactorización) y sprints 1-4 del producto
+│   └── calidad/                # Estrategia de pruebas, campaña no funcional y evidencias
+├── lib/                        # Jars de compilación/pruebas: Tomcat 11 (APIs) y JUnit 5 (consola)
 ├── src/libreria/               # Código fuente Java
-│   ├── dao/                    # Capa de acceso a datos (AdministradorDAO, ClienteDAO, PedidoDAO, etc.)
-│   ├── filtros/                # Filtros HTTP (AuthFilter)
-│   ├── models/                 # Entidades del modelo de negocio
-│   ├── servlets/               # Controladores HTTP (Login, Catalogo, Carrito, Pedidos, etc.)
-│   └── util/                   # Conexión JDBC, utilidades BCrypt, validadores y evaluadores
+│   ├── dao/                    # Capa de acceso a datos (PedidoDAO transaccional, ReporteDAO agregado, etc.)
+│   ├── filtros/                # Filtros HTTP (AuthFilter: RBAC por rol)
+│   ├── models/                 # Entidades y DTOs (Pedido, PedidoResumen, Reportes)
+│   ├── servlets/               # Controladores HTTP (Login, Pedido, AdminDashboard, Reporte, etc.)
+│   └── util/                   # ConexionBD (pool JNDI), HtmlUtil/JsonUtil, Sesion, ProxyN8n, constantes
 ├── test/                       # Suites de pruebas automatizadas
 │   ├── run-junit-tests.sh      # Script unificado para ejecutar pruebas unitarias y de integración
-│   ├── integration/            # Pruebas HTTP de extremo a extremo con cURL
-│   └── libreria/               # Clases de prueba JUnit 5 (unitarias, DAO, TDD, caja negra y blanca)
+│   ├── integration/            # Pruebas HTTP de extremo a extremo (header compartido en _lib.sh)
+│   └── libreria/               # Clases de prueba JUnit 5 (unitarias, DAO e integración)
 └── WebContent/                 # Recursos web del contenedor Servlet
+    ├── WEB-INF/jsp/            # Vistas del panel admin (solo servidas por AdminDashboardServlet)
+    ├── WEB-INF/jspf/          # Fragmentos compartidos: navbar del cliente y sidebar del panel
     ├── css/                    # Hojas de estilo
-    ├── js/                     # Lógica JavaScript cliente
+    ├── js/                     # Lógica JavaScript cliente (util.js: escapado compartido)
     ├── images/                 # Recursos multimedia y catálogo de productos
-    ├── WEB-INF/                # Configuración privada, jspf y librerías JAR de producción
+    ├── WEB-INF/                # Configuración privada (db.properties, n8n.properties), jspf y librerías JAR de producción
     └── *.jsp                   # Vistas JSP principales (index, login, carrito, pedidos, admin, etc.)
 ```
 
@@ -141,7 +146,7 @@ LibreriaBrend/
 3. **Servidor de Base de Datos:** MySQL 8.4 (contenedor Docker `libreria-brenda-mysql`, puerto 3306).
 4. **Herramientas de Terminal (opcional para scripts):** Git Bash, WSL o terminal Unix con `curl` y `bash`.
 
-> Todas las dependencias JAR de compilación y ejecución (`mysql-connector-j-9.7.0.jar`, `jbcrypt-0.4.jar`, `junit-platform-console-standalone-1.11.4.jar` y las APIs de Tomcat 11) se encuentran ya versionadas dentro del repositorio en `WebContent/WEB-INF/lib/` y `lib/tomcat-11/`, por lo que **no se requiere Maven ni Gradle** para compilar el proyecto.
+> Todas las dependencias JAR de compilación y ejecución (`mysql-connector-j-9.7.0.jar` y `jbcrypt-0.4.jar` en `WebContent/WEB-INF/lib/` — se despliegan en el WAR — y `junit-platform-console-standalone-1.11.4.jar` junto a las APIs de Tomcat 11 en `lib/` — solo compilación y pruebas) se encuentran ya versionadas dentro del repositorio, por lo que **no se requiere Maven ni Gradle** para compilar el proyecto.
 
 ---
 
@@ -159,12 +164,11 @@ docker run -d --name libreria-brenda-mysql --restart unless-stopped \
 
 Sobre esa instancia conviven tres esquemas: `libreria_brenda` (aplicación, cargada desde
 `database/backup/libreria_brenda_backup.sql`), `libreria_brenda_demo` (demostración) y
-`libreria_brenda_test` (suite JUnit). El respaldo está hecho con MariaDB 12 y usa la colación
-`utf8mb4_uca1400_ai_ci`, que MySQL no reconoce: al importarlo hay que traducirla.
+`libreria_brenda_test` (suite JUnit). El respaldo está corregido para importar directo
+en MySQL 8.4 (colación `utf8mb4_0900_ai_ci`), sin pasos adicionales:
 
 ```bash
-sed 's/utf8mb4_uca1400_ai_ci/utf8mb4_0900_ai_ci/g' database/backup/libreria_brenda_backup.sql \
-  | mysql -h 127.0.0.1 -P 3306 -u root -proot
+mysql -h 127.0.0.1 -P 3306 -u root -proot < database/backup/libreria_brenda_backup.sql
 ```
 
 #### Opción A: Entorno de Pruebas Automatizadas (Recomendado para testing y CI)
@@ -186,7 +190,13 @@ mysql -u root -p < database/demo/libreria_brenda_demo.sql
 
 ### 2. Configuración de la Conexión
 
-La clase `ConexionBD` resuelve las credenciales de conexión de forma desacoplada y sin necesidad de modificar el código fuente, respetando la siguiente jerarquía de precedencia:
+Dentro de Tomcat la app usa el **pool nativo del contenedor** (JNDI): el recurso
+`jdbc/libreriaBrenda` está definido en `WebContent/META-INF/context.xml` con las
+credenciales de desarrollo por defecto; para apuntar a otra base (p. ej. la de
+pruebas) sobrescríbelo con un descriptor
+`conf/Catalina/localhost/LibreriaBrend.xml` en tu instalación de Tomcat, sin
+tocar el repo. Fuera del contenedor, `ConexionBD` resuelve la configuración por
+jerarquía (sin JNDI, vía `DriverManager`):
 
 1. **Parámetro del Sistema JVM** (ej. `-DDB_NAME=libreria_brenda_test`)
 2. **Variables de Entorno del Sistema** (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`)
@@ -240,7 +250,47 @@ cp -r build/classes/. <RUTA_TOMCAT>/webapps/LibreriaBrend/WEB-INF/classes/
 
 ---
 
-### 4. Credenciales de Demostración y Prueba
+### 4. Configuración del Copiloto n8n (Chat con IA)
+
+Los chats de tienda y de administración reenvían a n8n (`http://localhost:5678`).
+El canal de **administración** además exige la cabecera `X-API-Key`, que el
+navegador nunca debe conocer: la inyecta el servidor.
+
+La configuración se resuelve con esta jerarquía:
+
+1. **Propiedad del sistema** (ej. `-DN8N_ADMIN_API_KEY=...`)
+2. **Variable de entorno** (`N8N_ADMIN_API_KEY`)
+3. **Archivo de propiedades:** `WebContent/WEB-INF/n8n.properties`
+4. **Valores por defecto:** los webhooks locales (`localhost:5678`).
+
+#### Configuración recomendada mediante `n8n.properties`:
+
+```bash
+cp WebContent/WEB-INF/n8n.properties.example WebContent/WEB-INF/n8n.properties
+```
+
+Edite `WebContent/WEB-INF/n8n.properties`:
+```properties
+N8N_ADMIN_API_KEY=su_clave_del_webhook_admin
+```
+
+*(El archivo `n8n.properties` está en `.gitignore` junto a `db.properties`: la
+clave real nunca se publica en el repositorio. Solo se versiona la plantilla
+`n8n.properties.example`.)*
+
+> **¿Por qué un archivo y no solo variables de entorno?** Porque la extensión
+> Tomcat de VS Code arranca el contenedor invocando Java directamente, sin
+> pasar por `catalina.bat` y por tanto **sin ejecutar `bin/setenv.bat`**. Con
+> el archivo, el chat de administración funciona con cualquier lanzador
+> (botón *Run* de VS Code, `startup.bat` o `catalina.bat start`).
+
+La clave se obtiene en n8n desde **Settings → n8n API** (o de la credencial
+`httpHeaderAuth` *"Admin Chat API Key"* del workflow de administración) y debe
+coincidir exactamente con la que valida ese workflow.
+
+---
+
+### 5. Credenciales de Demostración y Prueba
 
 | Entorno | Rol | Correo Electrónico | Contraseña | Código Empleado |
 |---|---|---|---|---|
@@ -269,18 +319,19 @@ DB_HOST=127.0.0.1 DB_PORT=3306 DB_NAME=libreria_brenda_test \
 DB_USER=root DB_PASSWORD=tu_clave bash test/run-junit-tests.sh
 ```
 
-- **Cobertura de Casos de Negocio:**
-  - `CalculadoraMorosidadTest`: Cálculo de intereses y penalidades financieras.
-  - `EvaluadorPrestamoTest`: Cobertura de caminos (caja blanca) y clases de equivalencia (caja negra).
+- **Cobertura de Casos de Negocio** (124 pruebas JUnit):
+  - `PedidoDAODineroTest`: el flujo de dinero completo — rollback total por stock insuficiente, cancelación con reposición de stock y liberación de cupón (cliente y admin, contrato D2), comprobante único e idempotente (D5), estados inválidos rechazados (D1).
+  - `ReporteDAOTest`: stats con la regla D5 (solo ventas con comprobante), rankings y el DTO `PedidoResumen`.
+  - `CodigoPromoDAOValidarTest`: vigencia, límite de un uso por cliente y regla anti-envío (D3/D4).
   - `ControlIntentosLoginTest`: Validación de bloqueo con reloj inyectado sin retardos reales de tiempo de espera.
-  - `ValidadorEmailTest` / `ValidadorProductoTest`: Reglas de entrada y validaciones de límites.
+  - `ValidadorEmailTest` / `ValidadorProductoTest` / `HtmlUtilTest`: reglas de entrada, límites y escapado anti-XSS.
   - `ClienteDAOLoginTest` / `AdministradorDAOLoginTest`: Verificación de autenticación contra persistencia real.
 
 ---
 
 ### Pruebas de Integración HTTP de Extremo a Extremo
 
-Ejecutan comprobaciones automatizadas reales sobre el servidor Tomcat en ejecución y validan códigos de estado HTTP, cabeceras de sesión, redirecciones y respuestas JSON:
+Ejecutan comprobaciones automatizadas reales sobre el servidor Tomcat en ejecución y validan códigos de estado HTTP, cabeceras de sesión, redirecciones y respuestas JSON — **266 checks** en cuatro suites (`http-tests.sh` 114, `rf02` 62, `rf03` 29, `qa-s4-03` 61):
 
 ```bash
 # Validación de Autenticación, Roles y Rotación de Sesión (RF02)
@@ -306,23 +357,24 @@ El archivo [`.github/workflows/junit.yml`](.github/workflows/junit.yml) define d
 
 ### Pruebas No Funcionales y Cobertura
 
-- **Pruebas de Rendimiento (JMeter):** Escenarios de concurrencia y carga sobre navegación de catálogo y autenticación simultánea. Ver detalle en [docs/QA/SPRINT4_PRUEBAS_NO_FUNCIONALES.md](docs/QA/SPRINT4_PRUEBAS_NO_FUNCIONALES.md).
+- **Pruebas de Rendimiento (JMeter):** Escenarios de concurrencia y carga sobre navegación de catálogo y autenticación simultánea. Ver detalle en [docs/calidad/rendimiento-y-cobertura.md](docs/calidad/rendimiento-y-cobertura.md).
 - **Cobertura de Código (JaCoCo):** Análisis de cobertura de ramas e instrucciones en componentes críticos del sistema.
-- **Auditoría y Saneamiento de Datos:** El repositorio fue saneado para eliminar cualquier credencial sensible o dato personal, empleando datos sintéticos auditados en todo el historial público. Ver [docs/QA/SEGURIDAD_REPOSITORIO.md](docs/QA/SEGURIDAD_REPOSITORIO.md).
+- **Auditoría y Saneamiento de Datos:** El repositorio fue saneado para eliminar cualquier credencial sensible o dato personal, empleando datos sintéticos auditados en todo el historial público. Ver [docs/calidad/seguridad-repositorio.md](docs/calidad/seguridad-repositorio.md).
 
 ---
 
 ## Navegación de la Documentación
 
-La carpeta [`docs/`](docs/) contiene la documentación técnica y analítica detallada del proyecto:
+La carpeta [`docs/`](docs/) contiene la documentación del sistema final. Su índice completo está en
+[docs/README.md](docs/README.md):
 
 | Sección | Descripción |
 |---|---|
-| [docs/producto/](docs/producto/) | Casos de uso de negocio y reporte técnico del panel administrativo. |
-| [docs/QA/](docs/QA/) | Índice central de aseguramiento de calidad, matrices RF02/RF03, reporte no funcional e informe del caso combinado. |
-| [docs/auditoria/](docs/auditoria/) | Informes de auditoría de datos, integridad referencial y verificaciones HTTP. |
-| [docs/historial/](docs/historial/) | Registro cronológico de cambios de la aplicación ([REGISTRO_CAMBIOS.md](docs/historial/REGISTRO_CAMBIOS.md)). |
-| [docs/academico/](docs/academico/) | Laboratorios de desarrollo guiado por pruebas (TDD) y plantillas metodológicas. |
+| [docs/arquitectura.md](docs/arquitectura.md) | Documento de arquitectura en formato arc42: contexto, bloques, ejecución, despliegue, decisiones, calidad y deuda técnica. |
+| [docs/diagramas/](docs/diagramas/) | Versiones visuales en HTML: arquitectura (capas MVC, checkout D6, cancelación D2, despliegue), casos de uso, decisiones, modelo de datos, trazabilidad y calidad. |
+| [docs/producto/](docs/producto/) | Requisitos RF/RNF, casos de uso por actor, decisiones de negocio D1-D6, modelo de datos y glosario. |
+| [docs/sprints/](docs/sprints/) | [Sprint 0 (refactorización)](docs/sprints/00-refactor/README.md) y los sprints 1-4: identidad, catálogo, compra y administración. |
+| [docs/calidad/](docs/calidad/) | Estrategia de pruebas, resultados vigentes (JUnit, HTTP, JMeter, JaCoCo), saneamiento del repositorio y evidencias. |
 
 ---
 

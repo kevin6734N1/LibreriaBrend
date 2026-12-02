@@ -1,7 +1,8 @@
 package libreria.servlets;
 
 import java.io.IOException;
-import java.text.SimpleDateFormat;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import jakarta.servlet.ServletException;
@@ -11,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import libreria.dao.ClienteDAO;
+import libreria.util.JsonUtil;
 import libreria.models.Cliente;
 import libreria.models.PedidoResumen;
 
@@ -21,7 +23,11 @@ public class ClienteServlet extends HttpServlet {
 
     // El JSON viaja como yyyy-MM-dd porque asi es como clientes.jsp
     // (formatearFecha) espera partir el string con split('-').
-    private static final SimpleDateFormat FORMATO_FECHA = new SimpleDateFormat("yyyy-MM-dd");
+    // Fase 2, auditoria #6: DateTimeFormatter es inmutable y thread-safe;
+    // el SimpleDateFormat estatico compartido no lo es (500 intermitentes
+    // bajo concurrencia).
+    private static final DateTimeFormatter FORMATO_FECHA =
+        DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneId.systemDefault());
 
     @Override
     protected void doGet(HttpServletRequest request,
@@ -47,17 +53,17 @@ public class ClienteServlet extends HttpServlet {
 
             Cliente c = clientes.get(i);
             String fechaRegistro = c.getFechaRegistro() != null
-                ? FORMATO_FECHA.format(c.getFechaRegistro())
+                ? FORMATO_FECHA.format(c.getFechaRegistro().toInstant())
                 : null;
 
             json.append("{")
                 .append("\"id\":").append(c.getId()).append(",")
-                .append("\"nombres\":\"").append(escapar(c.getNombres())).append("\",")
-                .append("\"apellidos\":\"").append(escapar(c.getApellidos())).append("\",")
-                .append("\"dni\":\"").append(escapar(c.getDni())).append("\",")
-                .append("\"email\":\"").append(escapar(c.getEmail())).append("\",")
-                .append("\"telefono\":\"").append(escapar(c.getTelefono())).append("\",")
-                .append("\"direccion\":\"").append(escapar(c.getDireccion())).append("\",")
+                .append("\"nombres\":\"").append(JsonUtil.escapar(c.getNombres())).append("\",")
+                .append("\"apellidos\":\"").append(JsonUtil.escapar(c.getApellidos())).append("\",")
+                .append("\"dni\":\"").append(JsonUtil.escapar(c.getDni())).append("\",")
+                .append("\"email\":\"").append(JsonUtil.escapar(c.getEmail())).append("\",")
+                .append("\"telefono\":\"").append(JsonUtil.escapar(c.getTelefono())).append("\",")
+                .append("\"direccion\":\"").append(JsonUtil.escapar(c.getDireccion())).append("\",")
                 .append("\"fechaRegistro\":").append(fechaRegistro != null ? "\"" + fechaRegistro + "\"" : "null").append(",")
                 .append("\"activo\":").append(c.isActivo()).append(",")
                 .append("\"totalPedidos\":").append(c.getTotalPedidos()).append(",")
@@ -97,15 +103,15 @@ public class ClienteServlet extends HttpServlet {
         for (int i = 0; i < pedidos.size(); i++) {
             PedidoResumen p = pedidos.get(i);
             json.append("{")
-                .append("\"id\":\"").append(escapar(p.getId())).append("\",")
+                .append("\"id\":\"").append(JsonUtil.escapar(p.getId())).append("\",")
                 .append("\"fecha\":");
             if (p.getFecha() != null) {
-                json.append("\"").append(FORMATO_FECHA.format(p.getFecha())).append("\"");
+                json.append("\"").append(FORMATO_FECHA.format(p.getFecha().toInstant())).append("\"");
             } else {
                 json.append("null");
             }
             json.append(",\"total\":").append(p.getTotal())
-                .append(",\"estado\":\"").append(escapar(p.getEstado())).append("\"}");
+                .append(",\"estado\":\"").append(JsonUtil.escapar(p.getEstado())).append("\"}");
 
             if (i < pedidos.size() - 1) json.append(",");
         }
@@ -146,14 +152,4 @@ public class ClienteServlet extends HttpServlet {
         }
     }
 
-    private String escapar(String texto) {
-        if (texto == null) {
-            return "";
-        }
-        return texto.replace("\\", "\\\\")
-                    .replace("\"", "\\\"")
-                    .replace("\n", "\\n")
-                    .replace("\r", "\\r")
-                    .replace("\t", "\\t");
-    }
 }

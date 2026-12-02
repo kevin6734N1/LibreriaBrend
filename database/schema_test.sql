@@ -56,9 +56,7 @@ CREATE TABLE `clientes` (
   `fecha_registro` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`id`),
   UNIQUE KEY `dni` (`dni`),
-  UNIQUE KEY `email` (`email`),
-  KEY `idx_email` (`email`),
-  KEY `idx_dni` (`dni`)
+  UNIQUE KEY `email` (`email`)
 ) ENGINE=InnoDB AUTO_INCREMENT=28 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `codigos_promo`;

@@ -3,12 +3,15 @@ package libreria.servlets;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
-import libreria.dao.PedidoDAO;
+import libreria.dao.ReporteDAO;
+import libreria.models.Reportes;
+import libreria.util.JsonUtil;
 
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.text.SimpleDateFormat;
-import java.util.*;
+import java.util.Calendar;
+import java.util.List;
 
 /**
  * ReporteServlet - Libreria Brenda
@@ -24,7 +27,7 @@ import java.util.*;
 @WebServlet("/ReporteServlet")
 public class ReporteServlet extends HttpServlet {
 
-    private final PedidoDAO pedidoDAO = new PedidoDAO();
+    private final ReporteDAO reporteDAO = new ReporteDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -38,23 +41,23 @@ public class ReporteServlet extends HttpServlet {
 
         String fechaInicio = calcularFechaInicio(periodo);
 
-        Map<String, Object> stats        = pedidoDAO.obtenerStats(fechaInicio);
-        List<Map<String,Object>> ventas  = pedidoDAO.ventasPorDia(fechaInicio);
-        List<Map<String,Object>> estados = pedidoDAO.pedidosPorEstado();
-        List<Map<String,Object>> cats    = pedidoDAO.ventasPorCategoria();
-        List<Map<String,Object>> topProd = pedidoDAO.topProductos(5);
-        List<Map<String,Object>> topCli  = pedidoDAO.topClientes(5);
-        List<Map<String,Object>> clisMes = pedidoDAO.clientesNuevosPorMes();
+        Reportes.Stats stats             = reporteDAO.obtenerStats(fechaInicio);
+        List<Reportes.EtiquetaValor> ventas  = reporteDAO.ventasPorDia(fechaInicio);
+        List<Reportes.EtiquetaValor> estados = reporteDAO.pedidosPorEstado();
+        List<Reportes.EtiquetaValor> cats    = reporteDAO.ventasPorCategoria();
+        List<Reportes.TopProducto>  topProd  = reporteDAO.topProductos(5);
+        List<Reportes.TopCliente>   topCli  = reporteDAO.topClientes(5);
+        List<Reportes.EtiquetaValor> clisMes = reporteDAO.clientesNuevosPorMes();
 
         StringBuilder json = new StringBuilder();
         json.append("{");
-        json.append("\"stats\":").append(mapAJson(stats)).append(",");
-        json.append("\"ventasPorDia\":").append(listaAJsonArray(ventas, "dia", "total")).append(",");
-        json.append("\"pedidosPorEstado\":").append(listaAJsonArray(estados, "estado", "cantidad")).append(",");
-        json.append("\"ventasPorCategoria\":").append(listaAJsonArray(cats, "categoria", "ingresos")).append(",");
+        json.append("\"stats\":").append(statsAJson(stats)).append(",");
+        json.append("\"ventasPorDia\":").append(etiquetasAJson(ventas)).append(",");
+        json.append("\"pedidosPorEstado\":").append(etiquetasAJson(estados)).append(",");
+        json.append("\"ventasPorCategoria\":").append(etiquetasAJson(cats)).append(",");
         json.append("\"topProductos\":").append(topProductosAJson(topProd)).append(",");
         json.append("\"topClientes\":").append(topClientesAJson(topCli)).append(",");
-        json.append("\"clientesNuevosPorMes\":").append(listaAJsonArray(clisMes, "mes", "cantidad"));
+        json.append("\"clientesNuevosPorMes\":").append(etiquetasAJson(clisMes));
         json.append("}");
 
         try (PrintWriter out = response.getWriter()) {
@@ -80,64 +83,49 @@ public class ReporteServlet extends HttpServlet {
     //  HELPERS DE SERIALIZACION JSON (manual, sin librerias externas)
     // =================================================================
 
-    private String mapAJson(Map<String, Object> m) {
-        StringBuilder sb = new StringBuilder("{");
-        int i = 0;
-        for (Map.Entry<String, Object> e : m.entrySet()) {
-            if (i++ > 0) sb.append(",");
-            sb.append("\"").append(e.getKey()).append("\":").append(valorAJson(e.getValue()));
-        }
-        sb.append("}");
-        return sb.toString();
+    private String statsAJson(Reportes.Stats s) {
+        return "{\"pedidos\":" + s.getPedidos()
+                + ",\"ingresos\":" + s.getIngresos()
+                + ",\"ticket\":" + s.getTicket()
+                + ",\"clientesNuevos\":" + s.getClientesNuevos() + "}";
     }
 
-    /** Convierte una lista de mapas de 2 campos (label,valor) en un array JSON simple. */
-    private String listaAJsonArray(List<Map<String, Object>> lista, String campoLabel, String campoValor) {
+    private String etiquetasAJson(List<Reportes.EtiquetaValor> lista) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < lista.size(); i++) {
             if (i > 0) sb.append(",");
-            Map<String, Object> m = lista.get(i);
-            sb.append("{\"label\":\"").append(escapar(String.valueOf(m.get(campoLabel)))).append("\",")
-              .append("\"valor\":").append(valorAJson(m.get(campoValor))).append("}");
+            Reportes.EtiquetaValor e = lista.get(i);
+            sb.append("{\"label\":\"").append(JsonUtil.escapar(e.getLabel())).append("\",")
+              .append("\"valor\":").append(e.getValor()).append("}");
         }
         sb.append("]");
         return sb.toString();
     }
 
-    private String topProductosAJson(List<Map<String, Object>> lista) {
+    private String topProductosAJson(List<Reportes.TopProducto> lista) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < lista.size(); i++) {
             if (i > 0) sb.append(",");
-            Map<String, Object> m = lista.get(i);
-            sb.append("{\"nombre\":\"").append(escapar(String.valueOf(m.get("nombre")))).append("\",")
-              .append("\"unidades\":").append(valorAJson(m.get("unidades"))).append(",")
-              .append("\"ingresos\":").append(valorAJson(m.get("ingresos"))).append("}");
+            Reportes.TopProducto p = lista.get(i);
+            sb.append("{\"nombre\":\"").append(JsonUtil.escapar(p.getNombre())).append("\",")
+              .append("\"unidades\":").append(p.getUnidades()).append(",")
+              .append("\"ingresos\":").append(p.getIngresos()).append("}");
         }
         sb.append("]");
         return sb.toString();
     }
 
-    private String topClientesAJson(List<Map<String, Object>> lista) {
+    private String topClientesAJson(List<Reportes.TopCliente> lista) {
         StringBuilder sb = new StringBuilder("[");
         for (int i = 0; i < lista.size(); i++) {
             if (i > 0) sb.append(",");
-            Map<String, Object> m = lista.get(i);
-            sb.append("{\"nombre\":\"").append(escapar(String.valueOf(m.get("nombre")))).append("\",")
-              .append("\"pedidos\":").append(valorAJson(m.get("pedidos"))).append(",")
-              .append("\"gastado\":").append(valorAJson(m.get("gastado"))).append("}");
+            Reportes.TopCliente c = lista.get(i);
+            sb.append("{\"nombre\":\"").append(JsonUtil.escapar(c.getNombre())).append("\",")
+              .append("\"pedidos\":").append(c.getPedidos()).append(",")
+              .append("\"gastado\":").append(c.getGastado()).append("}");
         }
         sb.append("]");
         return sb.toString();
     }
 
-    private String valorAJson(Object v) {
-        if (v == null) return "0";
-        if (v instanceof Number) return String.valueOf(v);
-        return "\"" + escapar(String.valueOf(v)) + "\"";
-    }
-
-    private String escapar(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\").replace("\"", "\\\"");
-    }
 }

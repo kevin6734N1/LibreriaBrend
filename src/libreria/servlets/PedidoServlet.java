@@ -19,8 +19,12 @@ import libreria.dao.StockInsuficienteException;
 import libreria.models.Administrador;
 import libreria.models.Cliente;
 import libreria.models.Pedido;
+import libreria.models.PedidoResumen;
 import libreria.models.Producto;
 import libreria.util.ConexionBD;
+import libreria.util.JsonUtil;
+import libreria.util.NegocioConstantes;
+import libreria.util.Sesion;
 
 /**
  * PedidoServlet - Librería Brenda
@@ -57,7 +61,7 @@ public class PedidoServlet extends HttpServlet {
     private Integer obtenerClienteIdDeSesion(HttpServletRequest req) {
         HttpSession session = req.getSession(false);
         if (session != null) {
-            String email = (String) session.getAttribute("clienteEmail");
+            String email = (String) session.getAttribute(Sesion.CLIENTE_EMAIL);
             if (email != null) {
                 Cliente c = new ClienteDAO().buscarPorEmail(email);
                 if (c != null) return c.getId();
@@ -68,6 +72,9 @@ public class PedidoServlet extends HttpServlet {
 
     private static final String ERR_SIN_SESION =
         "Inicia sesión como cliente para consultar o registrar pedidos.";
+
+    /** pedidos.direccion_entrega es varchar(200) en el esquema. */
+    private static final int MAX_DIRECCION = 200;
 
     /** Valida un codigo promocional para mostrar el descuento en el carrito (no consume el codigo). */
     private void validarPromo(HttpServletRequest req, HttpServletResponse res) throws IOException {
@@ -90,12 +97,12 @@ public class PedidoServlet extends HttpServlet {
 
         CodigoPromoDAO.Resultado r = new CodigoPromoDAO().validar(req.getParameter("codigo"), clienteId, subtotal);
         if (!r.ok) {
-            out.print("{\"ok\":false,\"error\":\"" + esc(r.error) + "\"}");
+            out.print("{\"ok\":false,\"error\":\"" + JsonUtil.escapar(r.error) + "\"}");
             return;
         }
 
         out.print("{\"ok\":true,"
-                + "\"codigo\":\"" + esc(r.promo.getCodigo()) + "\","
+                + "\"codigo\":\"" + JsonUtil.escapar(r.promo.getCodigo()) + "\","
                 + "\"tipo\":\"" + r.promo.getTipo() + "\","
                 + "\"valor\":" + r.promo.getValor() + ","
                 + "\"descuento\":" + r.descuento + "}");
@@ -179,6 +186,14 @@ public class PedidoServlet extends HttpServlet {
                 return;
             }
 
+            // La BD guarda la direccion en varchar(200): rechazar antes de
+            // tocar la BD en vez de dejar que el INSERT reviente el pedido.
+            if (direccion != null && direccion.length() > MAX_DIRECCION) {
+                res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+                out.print("{\"ok\":false,\"error\":\"La dirección de entrega no puede superar " + MAX_DIRECCION + " caracteres.\"}");
+                return;
+            }
+
             // Validar formato y cantidad de productos DISTINTOS antes de tocar la BD.
             int[] productoIds = new int[ids.length];
             int[] cantidades  = new int[ids.length];
@@ -200,9 +215,9 @@ public class PedidoServlet extends HttpServlet {
                 return;
             }
 
-            if (distintos.size() > 10) {
+            if (distintos.size() > NegocioConstantes.MAX_ITEMS_CARRITO) {
                 res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-                out.print("{\"ok\":false,\"error\":\"El carrito supera el maximo de 10 productos distintos permitido.\"}");
+                out.print("{\"ok\":false,\"error\":\"El carrito supera el maximo de " + NegocioConstantes.MAX_ITEMS_CARRITO + " productos distintos permitido.\"}");
                 return;
             }
 
@@ -235,7 +250,7 @@ public class PedidoServlet extends HttpServlet {
             if (!codigoPromo.isEmpty()) {
                 CodigoPromoDAO.Resultado r = new CodigoPromoDAO().validar(codigoPromo, clienteId, pedido.getSubtotal());
                 if (!r.ok) {
-                    out.print("{\"ok\":false,\"error\":\"" + esc(r.error) + "\"}");
+                    out.print("{\"ok\":false,\"error\":\"" + JsonUtil.escapar(r.error) + "\"}");
                     return;
                 }
                 pedido.setDescuento(r.descuento);
@@ -257,10 +272,10 @@ public class PedidoServlet extends HttpServlet {
         } catch (StockInsuficienteException stockEx) {
             // No es un bug: el carrito pidio mas unidades de las que hay en stock.
             res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            out.print("{\"ok\":false,\"error\":\"" + esc(stockEx.getMessage()) + "\"}");
+            out.print("{\"ok\":false,\"error\":\"" + JsonUtil.escapar(stockEx.getMessage()) + "\"}");
         } catch (CodigoPromoInvalidoException promoEx) {
             res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            out.print("{\"ok\":false,\"error\":\"" + esc(promoEx.getMessage()) + "\"}");
+            out.print("{\"ok\":false,\"error\":\"" + JsonUtil.escapar(promoEx.getMessage()) + "\"}");
         } catch (Exception e) {
             // El detalle tecnico queda solo en el log del servidor (QA-07):
             // nunca se devuelven mensajes de la JVM ni nombres de variables.
@@ -275,6 +290,10 @@ public class PedidoServlet extends HttpServlet {
      * restringida a rol admin por AuthFilter; aqui solo falta averiguar
      * cual admin es, para que quede registrado como quien emitio el
      * comprobante (si el nuevo estado genera uno).
+     *
+     * Antes se redirigia a ciegas aunque el UPDATE no afectara filas o el
+     * estado fuera invalido (auditoria #3); ahora el rechazo se informa y
+     * el panel muestra por que.
      */
     private void cambiarEstado(HttpServletRequest req, HttpServletResponse res)
             throws IOException {
@@ -282,16 +301,23 @@ public class PedidoServlet extends HttpServlet {
         String idPedido = req.getParameter("idPedido");
         String nuevoEst = req.getParameter("estado");
 
-        new PedidoDAO().cambiarEstado(idPedido, nuevoEst, obtenerAdminIdDeSesion(req));
+        boolean ok = new PedidoDAO().cambiarEstado(idPedido, nuevoEst, obtenerAdminIdDeSesion(req));
 
-        res.sendRedirect("admin-pedidos.jsp");
+        if (ok) {
+            res.sendRedirect("admin-pedidos.jsp");
+        } else {
+            res.sendRedirect("admin-pedidos.jsp?estadoError=" + java.net.URLEncoder.encode(
+                    "No se pudo cambiar el estado: el pedido no existe, el estado es inválido, "
+                    + "o ya no permite esa transición (los pedidos enviados o entregados no se cancelan).",
+                    java.nio.charset.StandardCharsets.UTF_8));
+        }
     }
 
     /** Busca el id del administrador logueado en la sesion actual, o null si no hay uno. */
     private Integer obtenerAdminIdDeSesion(HttpServletRequest req) {
         HttpSession session = req.getSession(false);
-        if (session != null && "admin".equals(session.getAttribute("rol"))) {
-            String email = (String) session.getAttribute("usuario");
+        if (Sesion.esAdmin(session)) {
+            String email = Sesion.email(session);
             if (email != null) {
                 Administrador admin = new AdministradorDAO().buscarPorEmail(email);
                 if (admin != null) return admin.getId();
@@ -317,57 +343,56 @@ public class PedidoServlet extends HttpServlet {
             return;
         }
 
-        List<Map<String, Object>> pedidosCliente = new PedidoDAO().listarPorCliente(clienteId);
+        List<PedidoResumen> pedidosCliente = new PedidoDAO().listarPorCliente(clienteId);
         response.getWriter().print(construirJsonPedidos(pedidosCliente));
     }
 
     @SuppressWarnings("unchecked")
-    private String construirJsonPedidos(List<Map<String, Object>> pedidos) {
+    private String construirJsonPedidos(List<PedidoResumen> pedidos) {
         SimpleDateFormat fmtFecha = new SimpleDateFormat("dd/MM/yyyy");
         SimpleDateFormat fmtHora  = new SimpleDateFormat("hh:mm a", Locale.US);
 
         StringBuilder json = new StringBuilder("[");
         for (int i = 0; i < pedidos.size(); i++) {
-            Map<String, Object> p = pedidos.get(i);
+            PedidoResumen p = pedidos.get(i);
             if (i > 0) json.append(",");
 
-            Object fechaObj = p.get("fecha");
             String fechaStr = "";
             String horaStr  = "";
-            if (fechaObj instanceof Date) {
-                fechaStr = fmtFecha.format((Date) fechaObj);
-                horaStr  = fmtHora.format((Date) fechaObj);
+            if (p.getFecha() != null) {
+                fechaStr = fmtFecha.format(p.getFecha());
+                horaStr  = fmtHora.format(p.getFecha());
             }
 
             json.append("{")
-                .append("\"id\":\"").append(esc((String) p.get("id"))).append("\",")
-                .append("\"fecha\":\"").append(esc(fechaStr)).append("\",")
-                .append("\"hora\":\"").append(esc(horaStr)).append("\",")
-                .append("\"estado\":\"").append(esc(capitalizar((String) p.get("estado")))).append("\",")
-                .append("\"direccion\":\"").append(esc((String) p.get("direccion"))).append("\",")
-                .append("\"pago\":\"").append(esc((String) p.get("pago"))).append("\",")
-                .append("\"subtotal\":").append(p.get("subtotal")).append(",")
-                .append("\"descuento\":").append(p.get("descuento")).append(",")
-                .append("\"envio\":").append(p.get("envio")).append(",")
-                .append("\"total\":").append(p.get("total")).append(",")
-                .append("\"items\":").append(construirJsonItems((List<Map<String, Object>>) p.get("items")))
+                .append("\"id\":\"").append(JsonUtil.escapar(p.getId())).append("\",")
+                .append("\"fecha\":\"").append(JsonUtil.escapar(fechaStr)).append("\",")
+                .append("\"hora\":\"").append(JsonUtil.escapar(horaStr)).append("\",")
+                .append("\"estado\":\"").append(JsonUtil.escapar(capitalizar(p.getEstado()))).append("\",")
+                .append("\"direccion\":\"").append(JsonUtil.escapar(p.getDireccion())).append("\",")
+                .append("\"pago\":\"").append(JsonUtil.escapar(p.getPago())).append("\",")
+                .append("\"subtotal\":").append(p.getSubtotal()).append(",")
+                .append("\"descuento\":").append(p.getDescuento()).append(",")
+                .append("\"envio\":").append(p.getEnvio()).append(",")
+                .append("\"total\":").append(p.getTotal()).append(",")
+                .append("\"items\":").append(construirJsonItems(p.getItems()))
                 .append("}");
         }
         json.append("]");
         return json.toString();
     }
 
-    private String construirJsonItems(List<Map<String, Object>> items) {
+    private String construirJsonItems(List<PedidoResumen.Item> items) {
         if (items == null) return "[]";
         StringBuilder json = new StringBuilder("[");
         for (int i = 0; i < items.size(); i++) {
-            Map<String, Object> it = items.get(i);
+            PedidoResumen.Item it = items.get(i);
             if (i > 0) json.append(",");
             json.append("{")
-                .append("\"nombre\":\"").append(esc((String) it.get("nombre"))).append("\",")
-                .append("\"img\":\"").append(esc((String) it.get("img"))).append("\",")
-                .append("\"qty\":").append(it.get("qty")).append(",")
-                .append("\"precio\":").append(it.get("precio"))
+                .append("\"nombre\":\"").append(JsonUtil.escapar(it.getNombre())).append("\",")
+                .append("\"img\":\"").append(JsonUtil.escapar(it.getImg())).append("\",")
+                .append("\"qty\":").append(it.getQty()).append(",")
+                .append("\"precio\":").append(it.getPrecio())
                 .append("}");
         }
         json.append("]");
@@ -378,14 +403,5 @@ public class PedidoServlet extends HttpServlet {
     private String capitalizar(String estado) {
         if (estado == null || estado.isEmpty()) return "Pendiente";
         return estado.substring(0, 1).toUpperCase() + estado.substring(1).toLowerCase();
-    }
-
-    private String esc(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t");
     }
 }

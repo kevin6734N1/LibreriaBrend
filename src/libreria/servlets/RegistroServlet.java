@@ -9,6 +9,7 @@ import java.io.PrintWriter;
 
 import libreria.dao.ClienteDAO;
 import libreria.models.Cliente;
+import libreria.util.Sesion;
 import libreria.util.ValidadorEmail;
 
 /**
@@ -62,6 +63,14 @@ public class RegistroServlet extends HttpServlet {
             return;
         }
 
+        // clientes.direccion es varchar(200): rechazar aqui en vez de dejar
+        // que el INSERT falle despues (y evita guardar direcciones gigantes
+        // con la que luego se renderiza el panel admin).
+        if (direccion != null && direccion.length() > 200) {
+            out.print("{\"ok\":false,\"error\":\"La dirección no puede superar 200 caracteres.\"}");
+            return;
+        }
+
         Cliente cliente = new Cliente();
         cliente.setNombres(nombres);
         cliente.setApellidos(apellidos);
@@ -76,8 +85,8 @@ public class RegistroServlet extends HttpServlet {
 
         if (registrado) {
             HttpSession session = SesionAutenticada.iniciar(request, "cliente", email);
-            session.setAttribute("clienteEmail", email);
-            session.setAttribute("clienteNombre", nombres + " " + apellidos);
+            session.setAttribute(Sesion.CLIENTE_EMAIL, email);
+            session.setAttribute(Sesion.CLIENTE_NOMBRE, nombres + " " + apellidos);
             out.print("{\"ok\":true,\"redirect\":\"index.jsp\"}");
         } else {
             out.print("{\"ok\":false,\"error\":\"El correo o DNI ya estan registrados.\"}");

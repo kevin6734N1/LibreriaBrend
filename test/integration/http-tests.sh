@@ -4,28 +4,8 @@
 #   - base de datos libreria_brenda_test
 # No toca la base real ni la instancia del usuario.
 set -u
+source "$(dirname "${BASH_SOURCE[0]}")/_lib.sh"
 
-BASE="${BASE:-http://localhost:8091/LibreriaBrend}"
-DB_HOST="${DB_HOST:-127.0.0.1}"
-DB_PORT="${DB_PORT:-3306}"
-DB_NAME="${DB_NAME:-libreria_brenda_test}"
-DB_USER="${DB_USER:-root}"
-DB_PASSWORD="${DB_PASSWORD:-}"
-
-MYSQL=(mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER")
-[ -n "$DB_PASSWORD" ] && MYSQL+=("-p$DB_PASSWORD")
-MYSQL+=(-N -B "$DB_NAME")
-q() { "${MYSQL[@]}" -e "$1" 2>/dev/null; }
-
-PASS=0
-FAIL=0
-FAILS=()
-
-ok()  { PASS=$((PASS+1)); echo "PASS  $1"; }
-ko()  { FAIL=$((FAIL+1)); FAILS+=("$1"); echo "FAIL  $1 | esperado=[$2] actual=[$3]"; }
-eq()  { if [ "$2" = "$3" ]; then ok "$1"; else ko "$1" "$2" "$3"; fi; }
-contains() { case "$3" in *"$2"*) ok "$1";; *) ko "$1" "contiene '$2'" "$3";; esac; }
-notcontains() { case "$3" in *"$2"*) ko "$1" "NO contiene '$2'" "$3";; *) ok "$1";; esac; }
 
 reset_fixtures() {
   "${MYSQL[@]}" < database/fixtures_test.sql 2>/dev/null
@@ -252,6 +232,90 @@ eq "Pedido CONFIRMADO en BD" "CONFIRMADO" "$(q "SELECT estado FROM pedidos WHERE
 code=$(po /tmp/c_a.txt /tmp/cancelconf.json --data-urlencode "accion=cancelarPedido" --data-urlencode "idPedido=$OID3")
 eq "Cliente no cancela pedido confirmado -> 400" "400" "$code"
 eq "Pedido confirmado sigue CONFIRMADO" "CONFIRMADO" "$(q "SELECT estado FROM pedidos WHERE id='$OID3'")"
+
+echo
+echo "== IT-08: reportes, dashboard, accesibilidad, chat e imagen (Fase 4) =="
+
+# --- Regresion visual F5: ninguna vista puede servir JSP crudo (el navbar
+#     .jspf via jsp:include dinamico se renderizaba como texto plano) ---
+for vista in index.jsp carrito.jsp login.jsp; do
+  code=$(curl -s -o /tmp/vis_$vista.html -w "%{http_code}" "$BASE/$vista")
+  eq "$vista responde -> 200" "200" "$code"
+  notcontains "$vista no filtra JSP crudo (scriptlet)" "libreria.util.Sesion" "$(cat /tmp/vis_$vista.html)"
+  notcontains "$vista no filtra JSP crudo (directiva)" "<%@" "$(cat /tmp/vis_$vista.html)"
+done
+contains "index renderiza el navbar" '<nav class="navbar"' "$(cat /tmp/vis_index.jsp.html)"
+
+# --- ReporteServlet: los 4 periodos con sesion admin ---
+for p in semana mes trimestre anio; do
+  code=$(curl -s -b /tmp/c_admin.txt -o /tmp/rep_$p.json -w "%{http_code}" "$BASE/ReporteServlet?periodo=$p")
+  eq "ReporteServlet periodo $p -> 200" "200" "$code"
+done
+contains "Reportes traen stats" '"stats":' "$(cat /tmp/rep_mes.json)"
+contains "Reportes traen top productos" '"topProductos":' "$(cat /tmp/rep_mes.json)"
+contains "Reportes traen top clientes" '"topClientes":' "$(cat /tmp/rep_mes.json)"
+contains "Reportes traen ventas por dia" '"ventasPorDia":' "$(cat /tmp/rep_mes.json)"
+# D5: los ingresos solo cuentan ventas con comprobante (en BD hay 1 pedido CONFIRMADO)
+contains "Stats cuentan la venta con comprobante" '"stats":{"pedidos":1,' "$(cat /tmp/rep_anio.json)"
+
+# --- Dashboard: las queries viven en AdminDashboardServlet (Fase 4) ---
+code=$(curl -s -b /tmp/c_admin.txt -o /tmp/dash_it8.html -w "%{http_code}" "$BASE/admin.jsp")
+eq "Dashboard admin -> 200 via servlet" "200" "$code"
+contains "Dashboard pinta stats" "Pedidos hoy" "$(cat /tmp/dash_it8.html)"
+contains "Dashboard pinta pedidos recientes" "Pedidos recientes" "$(cat /tmp/dash_it8.html)"
+code=$(curl -s -b /tmp/c_admin.txt -o /tmp/dashp_it8.html -w "%{http_code}" "$BASE/admin-pedidos.jsp?page=1")
+eq "admin-pedidos via servlet -> 200" "200" "$code"
+contains "admin-pedidos pinta la tabla" "Cambiar estado" "$(cat /tmp/dashp_it8.html)"
+
+# --- PreferenciaAccesibilidadServlet: contrato del cliente autenticado ---
+code=$(curl -s -b /tmp/c_a.txt -o /tmp/acc_post.json -w "%{http_code}" -X POST "$BASE/PreferenciaAccesibilidadServlet" \
+  --data-urlencode "tipoDaltonismo=deuteranopia" --data-urlencode "lecturaVozActiva=true")
+eq "Guardar preferencia de accesibilidad -> 200" "200" "$code"
+contains "Preferencia guardada ok" '"ok":true' "$(cat /tmp/acc_post.json)"
+eq "Preferencia persistida en BD" "deuteranopia" \
+   "$(q "SELECT tipo_daltonismo FROM preferencias_accesibilidad WHERE cliente_id=(SELECT id FROM clientes WHERE email='cliente.a@test.local')")"
+code=$(curl -s -b /tmp/c_a.txt -o /tmp/acc_get.json -w "%{http_code}" "$BASE/PreferenciaAccesibilidadServlet")
+eq "GET preferencias -> 200" "200" "$code"
+contains "GET devuelve la preferencia guardada" '"tipoDaltonismo":"deuteranopia"' "$(cat /tmp/acc_get.json)"
+code=$(curl -s -o /tmp/acc_anon.json -w "%{http_code}" "$BASE/PreferenciaAccesibilidadServlet")
+eq "GET preferencias sin sesion -> 200" "200" "$code"
+contains "Sin sesion no hay perfil BD" '"autenticado":false' "$(cat /tmp/acc_anon.json)"
+code=$(curl -s -b /tmp/c_a.txt -o /tmp/acc_bad.json -w "%{http_code}" -X POST "$BASE/PreferenciaAccesibilidadServlet" \
+  --data-urlencode "tipoDaltonismo=colormagico")
+contains "Tipo de daltonismo invalido rechazado" '"ok":false' "$(cat /tmp/acc_bad.json)"
+
+# --- Chat (proxies n8n): contrato propio del servidor, sin depender del webhook ---
+code=$(curl -s -o /tmp/chat_vacio.json -w "%{http_code}" -X POST "$BASE/ChatTiendaServlet" -H "Content-Type: application/json" --data "")
+eq "Chat con mensaje vacio -> 400" "400" "$code"
+contains "Chat vacio explica el motivo" 'Mensaje vacío' "$(cat /tmp/chat_vacio.json)"
+code=$(curl -s -o /tmp/chat_n8n.json -w "%{http_code}" -X POST "$BASE/ChatTiendaServlet" -H "Content-Type: application/json" --data '{"sessionId":"it08","message":"hola"}')
+# El proxy devuelve el estado que n8n respondio (200 ok, 500 workflow error,
+# 502 sin webhook): lo determinista es el passthrough, no el estado upstream.
+case "$code" in 200|500|502) ok "Chat reenvia a n8n (passthrough $code)" ;; *) ko "Chat reenvia a n8n" "200|500|502" "$code" ;; esac
+code=$(curl -s -o /tmp/chat_admin.json -w "%{http_code}" -X POST "$BASE/AdminChatServlet" -H "Content-Type: application/json" --data '{"sessionId":"it08","message":"stock"}')
+eq "Chat admin sin sesion -> 401" "401" "$code"
+code=$(curl -s -b /tmp/c_admin.txt -o /tmp/chat_admin2.json -w "%{http_code}" -X POST "$BASE/AdminChatServlet" -H "Content-Type: application/json" --data '{"sessionId":"it08","message":"stock"}')
+case "$code" in 200|500|502) ok "Chat admin autenticado (passthrough $code)" ;; *) ko "Chat admin autenticado" "200|500|502" "$code" ;; esac
+
+# --- ImagenProductoServlet: validaciones de frontera ---
+printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' | base64 -d > /tmp/px_it08.png
+# El curl nativo de Git Bash no resuelve /tmp dentro de -F: ruta Windows via cygpath.
+PX=$(cygpath -m /tmp/px_it08.png 2>/dev/null || echo /tmp/px_it08.png)
+code=$(curl -s -b /tmp/c_admin.txt -o /tmp/img_ok.json -w "%{http_code}" -X POST "$BASE/ImagenProductoServlet" -F "archivo=@$PX;type=image/png")
+eq "Subida de PNG valida -> 200" "200" "$code"
+contains "Imagen guardada ok" '"ok":true' "$(cat /tmp/img_ok.json)"
+code=$(curl -s -b /tmp/c_admin.txt -o /tmp/img_sin.json -w "%{http_code}" -X POST "$BASE/ImagenProductoServlet")
+eq "POST sin multipart -> 400" "400" "$code"
+contains "Sin multipart explica el motivo" 'formulario no incluye una imagen' "$(cat /tmp/img_sin.json)"
+printf '' > /tmp/vacio_it08.png
+VACIO=$(cygpath -m /tmp/vacio_it08.png 2>/dev/null || echo /tmp/vacio_it08.png)
+code=$(curl -s -b /tmp/c_admin.txt -o /tmp/img_vacio.json -w "%{http_code}" -X POST "$BASE/ImagenProductoServlet" -F "archivo=@$VACIO;type=image/png")
+eq "Archivo vacio -> 400" "400" "$code"
+contains "Archivo vacio explica el motivo" 'Selecciona una imagen' "$(cat /tmp/img_vacio.json)"
+echo "it08" > /tmp/noimg_it08.txt
+NOIMG=$(cygpath -m /tmp/noimg_it08.txt 2>/dev/null || echo /tmp/noimg_it08.txt)
+code=$(curl -s -b /tmp/c_admin.txt -o /tmp/img_mal.json -w "%{http_code}" -X POST "$BASE/ImagenProductoServlet" -F "archivo=@$NOIMG;type=image/png")
+eq "Archivo sin firma de imagen -> 400" "400" "$code"
 
 echo
 echo "=============================================="

@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Librería Brenda — Modelo de datos</title>
+<style>
+  :root{
+    --paper:#F5F5F5; --paper-2:#EDEDED; --ink:#333333; --muted:#666666; --soft:#666666;
+    --rule:rgba(51,51,51,0.12); --rule-solid:#E0E0E0;
+    --accent:#1259C3; --accent-tint:rgba(255,230,0,0.16); --link:#0a3e8f;
+    --font-title:'Instrument Serif',Georgia,'Times New Roman',serif;
+    --font-sans:'Geist','Segoe UI',system-ui,sans-serif;
+    --font-mono:'Geist Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;padding:0 24px 48px;background:var(--paper);color:var(--ink);
+    font-family:var(--font-sans);font-size:15px;line-height:1.55;}
+  .wrap{max-width:1040px;margin:0 auto;}
+  header{padding:48px 0 24px;border-bottom:1px solid var(--rule);}
+  .eyebrow{font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:0.18em;
+    text-transform:uppercase;color:var(--accent);margin:0 0 8px;}
+  h1{font-family:var(--font-title);font-weight:400;font-size:34px;line-height:1.15;margin:0 0 8px;}
+  .subtitle{color:var(--muted);margin:0 0 20px;max-width:64ch;}
+  nav{display:flex;flex-wrap:wrap;gap:8px;}
+  nav a{font-family:var(--font-mono);font-size:11px;letter-spacing:0.08em;text-transform:uppercase;
+    text-decoration:none;color:var(--link);border:1px solid var(--rule-solid);border-radius:6px;padding:6px 12px;}
+  nav a:hover{border-color:var(--accent);color:var(--accent);}
+  section{padding-top:40px;}
+  h2{font-family:var(--font-sans);font-weight:600;font-size:19px;margin:0 0 4px;}
+  h2 .sec{font-family:var(--font-mono);font-weight:500;font-size:11px;color:var(--accent);
+    letter-spacing:0.14em;margin-right:8px;}
+  .desc{color:var(--muted);margin:0 0 20px;max-width:72ch;font-size:14px;}
+  .diagram-container{width:100%;overflow-x:auto;}
+  .diagram-container svg{width:100%;min-width:1000px;display:block;height:auto;}
+  @media print{
+    .diagram-container{overflow-x:visible;}
+    .diagram-container svg{min-width:0;}
+  }
+  .views{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:16px;}
+  @media (max-width:860px){.views{grid-template-columns:1fr;}}
+  .view{background:#FFFFFF;border:1px solid var(--rule);border-radius:6px;padding:14px 16px;}
+  .view h3{font-family:var(--font-mono);font-size:13px;font-weight:500;color:var(--link);margin:0 0 8px;}
+  .view pre{font-family:var(--font-mono);font-size:11px;line-height:1.6;color:var(--ink);
+    background:var(--paper);border:1px solid var(--rule);border-radius:4px;padding:10px;
+    overflow-x:auto;margin:0 0 8px;white-space:pre;}
+  .view .d5{background:var(--accent-tint);border:1px solid var(--accent);border-radius:3px;padding:0 4px;}
+  .view p{font-size:12px;color:var(--muted);margin:0;}
+  .rules{background:#FFFFFF;border:1px solid var(--rule);border-radius:6px;padding:14px 18px;max-width:80ch;}
+  .rules ul{margin:8px 0 0;padding-left:20px;}
+  .rules li{font-size:13px;color:var(--muted);margin-bottom:4px;}
+  .legend-strip{display:flex;flex-wrap:wrap;gap:16px;margin-top:16px;font-family:var(--font-mono);
+    font-size:11px;color:var(--muted);align-items:center;}
+  .legend-strip span{display:inline-flex;align-items:center;gap:6px;}
+  .tag{display:inline-block;font-family:var(--font-mono);font-size:9px;border:1px solid var(--rule-solid);
+    border-radius:2px;padding:1px 4px;color:var(--ink);}
+  footer{margin-top:48px;padding-top:16px;border-top:1px solid var(--rule);
+    font-family:var(--font-mono);font-size:11px;color:var(--muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <p class="eyebrow">Librería Brenda · Portafolio · Calidad y Pruebas de Software</p>
+  <h1>Modelo de datos</h1>
+  <p class="subtitle">Fuente única de verdad: <code>database/schema_test.sql</code> (DDL idéntico en
+  los 3 esquemas). Este modelo describe <strong>QUÉ existe</strong>, no el código que lo accede.
+  10 entidades y 3 vistas de solo lectura que alimentan los reportes.</p>
+  <nav>
+    <a href="#er">Diagrama ER</a>
+    <a href="#vistas">Vistas SQL (D5)</a>
+    <a href="#integridad">Integridad</a>
+  </nav>
+</header>
+
+<!-- ============ ER ============ -->
+<section id="er">
+  <h2><span class="sec">§1</span>Entidades y relaciones</h2>
+  <p class="desc">Claves PK / FK / UK y cardinalidades reales del DDL. Precio congelado en
+  <code>pedido_items</code>; comprobante único por pedido (D5); 1 uso de cupón por cliente
+  a nivel de PK.</p>
+  <div class="diagram-container">
+  <svg viewBox="0 0 1180 700" role="img" aria-labelledby="er-title er-desc" font-family="'Geist','Segoe UI',system-ui,sans-serif">
+    <title id="er-title">Modelo ER de Librería Brenda</title>
+    <desc id="er-desc">Diez entidades con sus claves y cardinalidades: clientes, pedidos, productos, categorías, cupones, comprobantes y preferencias.</desc>
+    <rect x="0" y="0" width="1180" height="700" fill="#F5F5F5"/>
+    <defs>
+      <marker id="er-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#999999"/>
+      </marker>
+    </defs>
+
+    <!-- aristas -->
+    <g stroke="#999999" stroke-width="1.1" fill="none" marker-end="url(#er-arrow)">
+      <line x1="290" y1="102" x2="316" y2="102"/>
+      <path d="M 340 212 V 272 A 8 8 0 0 1 332 280 H 208 A 8 8 0 0 0 200 288 V 316"/>
+      <path d="M 620 140 H 608 A 8 8 0 0 0 600 148 V 222 A 8 8 0 0 1 592 230 H 478 A 8 8 0 0 0 470 238 V 256"/>
+      <path d="M 870 108 H 875 A 5 5 0 0 1 880 113 V 518 A 8 8 0 0 0 888 526 H 896"/>
+      <path d="M 870 151 H 884 A 8 8 0 0 1 892 159 V 598 A 8 8 0 0 1 884 606 H 874"/>
+      <path d="M 1025 160 V 312 A 8 8 0 0 1 1017 320 H 753 A 8 8 0 0 0 745 328 V 336"/>
+      <line x1="290" y1="378" x2="316" y2="378"/>
+      <line x1="570" y1="400" x2="616" y2="400"/>
+      <line x1="1025" y1="417" x2="1025" y2="496"/>
+    </g>
+    <!-- cardinalidades -->
+    <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" fill="#666666">
+      <g><rect x="290" y="84" width="30" height="13" fill="#F5F5F5"/><text x="305" y="94" text-anchor="middle">1:N</text></g>
+      <g><rect x="346" y="240" width="30" height="13" fill="#F5F5F5"/><text x="361" y="250" text-anchor="middle">1:N</text></g>
+      <g><rect x="476" y="236" width="30" height="13" fill="#F5F5F5"/><text x="491" y="246" text-anchor="middle">1:N</text></g>
+      <g><rect x="884" y="300" width="30" height="13" fill="#F5F5F5"/><text x="899" y="310" text-anchor="middle">1:N</text></g>
+      <g><rect x="896" y="460" width="36" height="13" fill="#F5F5F5"/><text x="914" y="470" text-anchor="middle">1:0..1</text></g>
+      <g><rect x="1031" y="230" width="30" height="13" fill="#F5F5F5"/><text x="1046" y="240" text-anchor="middle">1:N</text></g>
+      <g><rect x="290" y="360" width="30" height="13" fill="#F5F5F5"/><text x="305" y="370" text-anchor="middle">1:N</text></g>
+      <g><rect x="576" y="382" width="38" height="13" fill="#F5F5F5"/><text x="595" y="392" text-anchor="middle">1:0..1</text></g>
+      <g><rect x="1031" y="450" width="30" height="13" fill="#F5F5F5"/><text x="1046" y="460" text-anchor="middle">1:N</text></g>
+    </g>
+
+    <!-- entidades -->
+    <g>
+      <!-- categorias -->
+      <g transform="translate(40,60)">
+        <rect width="250" height="84" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+        <rect width="250" height="24" rx="6" fill="#EDEDED" stroke="#333333" stroke-width="1"/>
+        <text x="12" y="16" font-size="12" font-weight="600" fill="#333333">categorias</text>
+        <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" fill="#333333">
+          <text x="12" y="38">id</text><text x="238" y="38" text-anchor="end">PK</text>
+          <text x="12" y="55">nombre</text><text x="238" y="55" text-anchor="end">UK</text>
+          <text x="12" y="72">icono</text>
+        </g>
+      </g>
+      <!-- productos -->
+      <g transform="translate(320,60)">
+        <rect width="250" height="152" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+        <rect width="250" height="24" rx="6" fill="#EDEDED" stroke="#333333" stroke-width="1"/>
+        <text x="12" y="16" font-size="12" font-weight="600" fill="#333333">productos</text>
+        <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" fill="#333333">
+          <text x="12" y="38">id</text><text x="238" y="38" text-anchor="end">PK</text>
+          <text x="12" y="55">precio</text>
+          <text x="12" y="72">stock</text>
+          <text x="12" y="89">categoria_id</text><text x="238" y="89" text-anchor="end">FK</text>
+          <text x="12" y="106">activo</text>
+          <text x="12" y="123">imagen</text>
+          <text x="12" y="140">etiqueta</text>
+        </g>
+      </g>
+      <!-- clientes -->
+      <g transform="translate(620,60)">
+        <rect width="250" height="117" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+        <rect width="250" height="24" rx="6" fill="#EDEDED" stroke="#333333" stroke-width="1"/>
+        <text x="12" y="16" font-size="12" font-weight="600" fill="#333333">clientes</text>
+        <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" fill="#333333">
+          <text x="12" y="38">id</text><text x="238" y="38" text-anchor="end">PK</text>
+          <text x="12" y="55">dni</text><text x="238" y="55" text-anchor="end">UK</text>
+          <text x="12" y="72">email</text><text x="238" y="72" text-anchor="end">UK</text>
+          <text x="12" y="89">password_hash</text>
+          <text x="12" y="106">activo</text>
+        </g>
+      </g>
+      <!-- administradores -->
+      <g transform="translate(900,60)">
+        <rect width="250" height="100" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+        <rect width="250" height="24" rx="6" fill="#EDEDED" stroke="#333333" stroke-width="1"/>
+        <text x="12" y="16" font-size="12" font-weight="600" fill="#333333">administradores</text>
+        <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" fill="#333333">
+          <text x="12" y="38">id</text><text x="238" y="38" text-anchor="end">PK</text>
+          <text x="12" y="55">email</text><text x="238" y="55" text-anchor="end">UK</text>
+          <text x="12" y="72">codigo_empleado</text><text x="238" y="72" text-anchor="end">UK</text>
+          <text x="12" y="89">password_hash</text>
+        </g>
+      </g>
+      <!-- pedido_items -->
+      <g transform="translate(40,320)">
+        <rect width="250" height="117" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+        <rect width="250" height="24" rx="6" fill="#EDEDED" stroke="#333333" stroke-width="1"/>
+        <text x="12" y="16" font-size="12" font-weight="600" fill="#333333">pedido_items</text>
+        <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" fill="#333333">
+          <text x="12" y="38">id</text><text x="238" y="38" text-anchor="end">PK</text>
+          <text x="12" y="55">pedido_id</text><text x="238" y="55" text-anchor="end">FK CASCADE</text>
+          <text x="12" y="72">producto_id</text><text x="238" y="72" text-anchor="end">FK</text>
+          <text x="12" y="89">cantidad</text>
+          <text x="12" y="106">precio_unitario</text>
+        </g>
+      </g>
+      <!-- pedidos -->
+      <g transform="translate(320,260)">
+        <rect width="250" height="185" rx="6" fill="#FFFFFF" stroke="#1259C3" stroke-width="1.4"/>
+        <rect width="250" height="24" rx="6" fill="#EDEDED" stroke="#1259C3" stroke-width="1.4"/>
+        <text x="12" y="16" font-size="12" font-weight="600" fill="#333333">pedidos</text>
+        <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" fill="#333333">
+          <text x="12" y="38">id (varchar PED-…)</text><text x="238" y="38" text-anchor="end">PK</text>
+          <text x="12" y="55">cliente_id</text><text x="238" y="55" text-anchor="end">FK</text>
+          <text x="12" y="72">estado (enum)</text>
+          <text x="12" y="89">subtotal</text>
+          <text x="12" y="106">descuento</text>
+          <text x="12" y="123">envio</text>
+          <text x="12" y="140">total</text>
+          <text x="12" y="157">direccion_entrega</text>
+          <text x="12" y="174">metodo_pago</text>
+        </g>
+      </g>
+      <!-- comprobantes -->
+      <g transform="translate(620,340)">
+        <rect width="250" height="151" rx="6" fill="#FFFFFF" stroke="#1259C3" stroke-width="1.4"/>
+        <rect width="250" height="24" rx="6" fill="#EDEDED" stroke="#1259C3" stroke-width="1.4"/>
+        <text x="12" y="16" font-size="12" font-weight="600" fill="#333333">comprobantes</text>
+        <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" fill="#333333">
+          <text x="12" y="38">id (correlativo)</text><text x="238" y="38" text-anchor="end">PK</text>
+          <text x="12" y="55">pedido_id</text><text x="238" y="55" text-anchor="end">UK · FK CASCADE</text>
+          <text x="12" y="72">tipo (BOLETA/FACTURA)</text>
+          <text x="12" y="89">serie (B001)</text>
+          <text x="12" y="106">monto</text>
+          <text x="12" y="123">administrador_id</text><text x="238" y="123" text-anchor="end">FK</text>
+          <text x="12" y="140">fecha_emision</text>
+        </g>
+      </g>
+      <!-- codigos_promo -->
+      <g transform="translate(900,300)">
+        <rect width="250" height="117" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+        <rect width="250" height="24" rx="6" fill="#EDEDED" stroke="#333333" stroke-width="1"/>
+        <text x="12" y="16" font-size="12" font-weight="600" fill="#333333">codigos_promo</text>
+        <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" fill="#333333">
+          <text x="12" y="38">codigo</text><text x="238" y="38" text-anchor="end">PK</text>
+          <text x="12" y="55">tipo (% / monto fijo)</text>
+          <text x="12" y="72">valor</text>
+          <text x="12" y="89">activo</text>
+          <text x="12" y="106">fecha_expiracion</text>
+        </g>
+      </g>
+      <!-- codigos_promo_usos -->
+      <g transform="translate(900,500)">
+        <rect width="250" height="83" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+        <rect width="250" height="24" rx="6" fill="#EDEDED" stroke="#333333" stroke-width="1"/>
+        <text x="12" y="16" font-size="12" font-weight="600" fill="#333333">codigos_promo_usos</text>
+        <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" fill="#333333">
+          <text x="12" y="38">codigo</text><text x="238" y="38" text-anchor="end">PK · FK</text>
+          <text x="12" y="55">cliente_id</text><text x="238" y="55" text-anchor="end">PK · FK CASCADE</text>
+          <text x="12" y="72">pedido_id</text>
+        </g>
+      </g>
+      <!-- preferencias_accesibilidad -->
+      <g transform="translate(620,560)">
+        <rect width="250" height="83" rx="6" fill="#FFFFFF" stroke="#333333" stroke-width="1"/>
+        <rect width="250" height="24" rx="6" fill="#EDEDED" stroke="#333333" stroke-width="1"/>
+        <text x="12" y="16" font-size="12" font-weight="600" fill="#333333">preferencias_accesibilidad</text>
+        <g font-family="'Geist Mono',ui-monospace,Consolas,monospace" font-size="10" fill="#333333">
+          <text x="12" y="38">cliente_id</text><text x="238" y="38" text-anchor="end">PK · FK CASCADE</text>
+          <text x="12" y="55">tipo_daltonismo</text>
+          <text x="12" y="72">lectura_voz_activa</text>
+        </g>
+      </g>
+    </g>
+  </svg>
+  </div>
+  <div class="legend-strip">
+    <span><span class="tag">PK</span> clave primaria</span>
+    <span><span class="tag">UK</span> única</span>
+    <span><span class="tag">FK</span> foránea</span>
+    <span style="color:#1259C3">Borde azul: núcleo del dinero (pedidos ↔ comprobantes, D5/D6)</span>
+  </div>
+</section>
+
+<!-- ============ Vistas ============ -->
+<section id="vistas">
+  <h2><span class="sec">§2</span>Vistas de reportes — todas filtran por D5</h2>
+  <p class="desc">Solo lectura, alimentan los reportes del admin (RF-16). El filtro D5 — ingresos
+  solo de ventas con comprobante — vive dentro de cada vista, no en el código que las consulta.</p>
+  <div class="views">
+    <div class="view">
+      <h3>vista_clientes_resumen</h3>
+      <pre>SELECT c.*, COUNT(DISTINCT p.id) AS total_pedidos,
+  COALESCE(SUM(CASE
+    <span class="d5">WHEN co.pedido_id IS NOT NULL</span>
+    <span class="d5">THEN p.total ELSE 0 END</span>),0) AS total_gastado
+FROM clientes c
+LEFT JOIN pedidos p ON p.cliente_id = c.id
+LEFT JOIN comprobantes co
+  ON co.pedido_id = p.id
+GROUP BY c.id</pre>
+      <p>Solo suma <code>total</code> del pedido cuando existe comprobante.</p>
+    </div>
+    <div class="view">
+      <h3>vista_top_productos</h3>
+      <pre>SELECT pr.id, pr.nombre,
+  SUM(pi.cantidad) AS unidades_vendidas,
+  SUM(pi.cantidad * pi.precio_unitario)
+    AS ingresos_generados
+FROM pedido_items pi
+JOIN productos pr ON pr.id = pi.producto_id
+<span class="d5">JOIN comprobantes co
+  ON co.pedido_id = pi.pedido_id</span>
+GROUP BY pr.id
+ORDER BY SUM(pi.cantidad) DESC</pre>
+      <p>El <code>JOIN</code> interno con comprobantes excluye PENDIENTE y CANCELADO.</p>
+    </div>
+    <div class="view">
+      <h3>vista_ventas_categoria</h3>
+      <pre>SELECT cat.id, cat.nombre AS categoria,
+  SUM(pi.cantidad * pi.precio_unitario)
+    AS ingresos
+FROM pedido_items pi
+JOIN productos pr ON pr.id = pi.producto_id
+JOIN categorias cat ON cat.id = pr.categoria_id
+<span class="d5">JOIN comprobantes co
+  ON co.pedido_id = pi.pedido_id</span>
+GROUP BY cat.id</pre>
+      <p>Mismo patrón: sin comprobante, no es ingreso.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ Integridad ============ -->
+<section id="integridad">
+  <h2><span class="sec">§3</span>Reglas de integridad</h2>
+  <div class="rules">
+    <ul>
+      <li><code>pedido_items.precio_unitario</code> congela el precio al momento de la compra: editar un producto no reescribe la historia.</li>
+      <li><code>comprobantes</code> tiene FK a <code>pedidos</code> con ON DELETE CASCADE, pero la cancelación no borra pedidos: el pedido queda CANCELADO y el comprobante se anula explícitamente en la transacción (D2).</li>
+      <li><code>codigos_promo_usos</code> limita 1 uso por cliente y código a nivel de base de datos (PK), no solo en código.</li>
+      <li>El pedido referencia al cliente por <code>cliente_id</code> (nunca por email); el email es solo credencial.</li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  Fuente: docs/producto/modelo-datos.md · DDL: database/schema_test.sql ·
+  Archivo autocontenido, sin dependencias de red.
+</footer>
+
+</div>
+</body>
+</html>

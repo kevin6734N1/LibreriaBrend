@@ -156,6 +156,7 @@
   </div>
 </div>
 
+<script src="js/util.js"></script>
 <script>
   // ================================================================
   //  Los clientes se cargan SIEMPRE desde ClienteServlet (MySQL).
@@ -299,13 +300,13 @@
             '<div class="cliente-nombre-wrap">' +
               '<div class="cliente-avatar">' + iniciales(c) + '</div>' +
               '<div>' +
-                '<div class="cliente-nombre">' + nombreCompleto(c) + vipTag + '</div>' +
-                '<div class="cliente-dni">DNI: ' + c.dni + '</div>' +
+                '<div class="cliente-nombre">' + escaparHtml(nombreCompleto(c)) + vipTag + '</div>' +
+                '<div class="cliente-dni">DNI: ' + escaparHtml(c.dni) + '</div>' +
               '</div>' +
             '</div>' +
           '</td>' +
-          '<td data-label="Correo">' + c.email + '</td>' +
-          '<td data-label="Teléfono">' + c.telefono + '</td>' +
+          '<td data-label="Correo">' + escaparHtml(c.email) + '</td>' +
+          '<td data-label="Teléfono">' + escaparHtml(c.telefono) + '</td>' +
           '<td data-label="Pedidos"><span class="badge-pedidos">' + c.pedidos + '</span></td>' +
           '<td data-label="Total gastado"><strong style="font-family:Nunito,sans-serif;">S/ ' + c.totalGastado.toFixed(2) + '</strong></td>' +
           '<td data-label="Registro">' + formatearFecha(c.fechaRegistro) + '</td>' +
@@ -319,14 +320,8 @@
   }
 
   // ================================================================
-  //  MODAL DETALLE
+  //  MODAL DETALLE (escaparHtml vive compartida en js/util.js)
   // ================================================================
-  function escaparHtml(valor) {
-    return String(valor == null ? '' : valor).replace(/[&<>"']/g, function(c) {
-      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
-    });
-  }
-
   function capitalizar(texto) {
     if (!texto) return '';
     return texto.charAt(0).toUpperCase() + texto.substring(1).toLowerCase();
@@ -360,9 +355,9 @@
     document.getElementById('det-dni').textContent = 'DNI: ' + c.dni;
 
     document.getElementById('det-info').innerHTML =
-      '<div class="modal-row"><span class="modal-label">Correo</span><span class="modal-value">' + c.email + '</span></div>' +
-      '<div class="modal-row"><span class="modal-label">Telefono</span><span class="modal-value">' + c.telefono + '</span></div>' +
-      '<div class="modal-row"><span class="modal-label">Direccion</span><span class="modal-value">' + c.direccion + '</span></div>' +
+      '<div class="modal-row"><span class="modal-label">Correo</span><span class="modal-value">' + escaparHtml(c.email) + '</span></div>' +
+      '<div class="modal-row"><span class="modal-label">Telefono</span><span class="modal-value">' + escaparHtml(c.telefono) + '</span></div>' +
+      '<div class="modal-row"><span class="modal-label">Direccion</span><span class="modal-value">' + escaparHtml(c.direccion) + '</span></div>' +
       '<div class="modal-row"><span class="modal-label">Fecha de registro</span><span class="modal-value">' + formatearFecha(c.fechaRegistro) + '</span></div>' +
       '<div class="modal-row"><span class="modal-label">Estado</span><span class="modal-value">' + (c.activo ? '<span class="badge-activo">Activo</span>' : '<span class="badge-inactivo">Inactivo</span>') + '</span></div>';
 
