@@ -59,7 +59,7 @@ flowchart TD
 
 | Bloque | Ubicación | Regla de la casa |
 |---|---|---|
-| Vistas cliente | `WebContent/*.jsp` + `js/*` | Todo texto dinámico pasa por `escaparHtml()` |
+| Vistas cliente | `WebContent/*.jsp` + `js/*` | Todo texto dinámico pasa por `escaparHtml()` (JS) o `HtmlUtil.escapar()` (Java) |
 | Vistas panel | `WebContent/WEB-INF/jsp/` | Solo servidas por `AdminDashboardServlet` |
 | Fragmentos compartidos | `WEB-INF/jspf/` (navbar, sidebar) | Una sola copia por pieza |
 | Controladores | `libreria.servlets` | JSON a mano con `JsonUtil.escapar()` |

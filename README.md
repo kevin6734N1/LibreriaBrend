@@ -289,7 +289,7 @@ DB_USER=root DB_PASSWORD=tu_clave bash test/run-junit-tests.sh
 
 ### Pruebas de Integración HTTP de Extremo a Extremo
 
-Ejecutan comprobaciones automatizadas reales sobre el servidor Tomcat en ejecución y validan códigos de estado HTTP, cabeceras de sesión, redirecciones y respuestas JSON:
+Ejecutan comprobaciones automatizadas reales sobre el servidor Tomcat en ejecución y validan códigos de estado HTTP, cabeceras de sesión, redirecciones y respuestas JSON — **266 checks** en cuatro suites (`http-tests.sh` 114, `rf02` 62, `rf03` 29, `qa-s4-03` 61):
 
 ```bash
 # Validación de Autenticación, Roles y Rotación de Sesión (RF02)

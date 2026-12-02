@@ -25,7 +25,7 @@
 | HU-18 | RF-14 | CU-A-03 | humo (directorio clientes, VIP) |
 | HU-19 | RF-17 | CU-V-05, CU-S-01/02 | **F4: humo IT-08** (chat passthrough con/sin sesión; webhook n8n verificado vivo) |
 
-Diagrama de la cadena de trazabilidad del flujo de dinero (hoy sin tests; llegan en Fase 1):
+Diagrama de la cadena de trazabilidad del flujo de dinero (los 4 tests existen y estan verdes desde F2):
 
 ```mermaid
 flowchart LR
@@ -49,7 +49,7 @@ flowchart LR
         C05["CU-C-05 Cancelar pendiente"]
         A06["CU-A-06 Cancelar pedido"]
     end
-    subgraph TEST["Tests planificados Fase 1"]
+    subgraph TEST["Tests del flujo de dinero (F1-F2)"]
         direction TB
         T1["Checkout transaccional:<br/>pedido + stock + cupón"]
         T2["CONFIRMADO emite 1 comprobante,<br/>no duplica"]
