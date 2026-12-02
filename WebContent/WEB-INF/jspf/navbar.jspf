@@ -2,16 +2,17 @@
   Navbar compartido del lado cliente (Fase 3: vivia triplicado en index,
   carrito y pedidos, con la logica de rol distinta entre copias).
 
-  Incluir con:
-      <jsp:include page="/WEB-INF/jspf/navbar.jspf">
-        <jsp:param name="busqueda" value="true"/>   <!-- solo index: alli
-             existe buscarProductos(); en el resto era una barra muerta -->
-      </jsp:include>
+  Incluir SIEMPRE con include estatico (el .jspf no es ejecutable por
+  si solo: Tomcat no mapea *.jspf al JspServlet y un <jsp:include> lo
+  sirve como texto crudo):
+
+      <% request.setAttribute("navbar.busqueda", Boolean.TRUE); %>  <!-- solo index -->
+      <%@ include file="/WEB-INF/jspf/navbar.jspf" %>
 --%>
 <%
   String rolSesion = libreria.util.Sesion.rol(session);
   String nombreCliente = libreria.util.Sesion.nombreCliente(session);
-  boolean conBusqueda = "true".equals(request.getParameter("busqueda"));
+  boolean conBusqueda = Boolean.TRUE.equals(request.getAttribute("navbar.busqueda"));
 %>
 <nav class="navbar" aria-label="Navegación principal">
   <a href="index.jsp" class="logo">

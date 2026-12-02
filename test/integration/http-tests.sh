@@ -236,6 +236,16 @@ eq "Pedido confirmado sigue CONFIRMADO" "CONFIRMADO" "$(q "SELECT estado FROM pe
 echo
 echo "== IT-08: reportes, dashboard, accesibilidad, chat e imagen (Fase 4) =="
 
+# --- Regresion visual F5: ninguna vista puede servir JSP crudo (el navbar
+#     .jspf via jsp:include dinamico se renderizaba como texto plano) ---
+for vista in index.jsp carrito.jsp login.jsp; do
+  code=$(curl -s -o /tmp/vis_$vista.html -w "%{http_code}" "$BASE/$vista")
+  eq "$vista responde -> 200" "200" "$code"
+  notcontains "$vista no filtra JSP crudo (scriptlet)" "libreria.util.Sesion" "$(cat /tmp/vis_$vista.html)"
+  notcontains "$vista no filtra JSP crudo (directiva)" "<%@" "$(cat /tmp/vis_$vista.html)"
+done
+contains "index renderiza el navbar" '<nav class="navbar"' "$(cat /tmp/vis_index.jsp.html)"
+
 # --- ReporteServlet: los 4 periodos con sesion admin ---
 for p in semana mes trimestre anio; do
   code=$(curl -s -b /tmp/c_admin.txt -o /tmp/rep_$p.json -w "%{http_code}" "$BASE/ReporteServlet?periodo=$p")

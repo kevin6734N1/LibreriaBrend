@@ -12,9 +12,8 @@
   <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
 
   <!-- ===== NAVBAR (compartido: WEB-INF/jspf/navbar.jspf) ===== -->
-  <jsp:include page="/WEB-INF/jspf/navbar.jspf">
-    <jsp:param name="busqueda" value="true"/>
-  </jsp:include>
+  <% request.setAttribute("navbar.busqueda", Boolean.TRUE); %>
+  <%@ include file="/WEB-INF/jspf/navbar.jspf" %>
 
   <main id="contenido-principal">
 

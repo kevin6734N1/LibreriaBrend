@@ -46,7 +46,7 @@
 
   <!-- NAVBAR (compartido: WEB-INF/jspf/navbar.jspf; sin barra de busqueda:
        aqui era una barra muerta sin handler, auditoria Fase 3) -->
-  <jsp:include page="/WEB-INF/jspf/navbar.jspf"/>
+  <%@ include file="/WEB-INF/jspf/navbar.jspf" %>
 
   <main id="contenido-principal">
 
