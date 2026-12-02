@@ -13,7 +13,7 @@
   las variables de entorno (DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD) o
   WEB-INF/db.properties siguen teniendo prioridad para la via sin JNDI, y
   en la via JNDI puedes sobreescribirlo con un context.xml en
-  conf/Catalina/localhost/LibriaBrend.xml fuera del repo.
+  conf/Catalina/localhost/LibreriaBrend.xml fuera del repo.
 -->
 <Context>
   <Resource name="jdbc/libreriaBrenda"
