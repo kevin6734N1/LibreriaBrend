@@ -4,6 +4,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.*;
 import libreria.dao.PedidoDAO;
+import libreria.util.JsonUtil;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -97,7 +98,7 @@ public class ReporteServlet extends HttpServlet {
         for (int i = 0; i < lista.size(); i++) {
             if (i > 0) sb.append(",");
             Map<String, Object> m = lista.get(i);
-            sb.append("{\"label\":\"").append(escapar(String.valueOf(m.get(campoLabel)))).append("\",")
+            sb.append("{\"label\":\"").append(JsonUtil.escapar(String.valueOf(m.get(campoLabel)))).append("\",")
               .append("\"valor\":").append(valorAJson(m.get(campoValor))).append("}");
         }
         sb.append("]");
@@ -109,7 +110,7 @@ public class ReporteServlet extends HttpServlet {
         for (int i = 0; i < lista.size(); i++) {
             if (i > 0) sb.append(",");
             Map<String, Object> m = lista.get(i);
-            sb.append("{\"nombre\":\"").append(escapar(String.valueOf(m.get("nombre")))).append("\",")
+            sb.append("{\"nombre\":\"").append(JsonUtil.escapar(String.valueOf(m.get("nombre")))).append("\",")
               .append("\"unidades\":").append(valorAJson(m.get("unidades"))).append(",")
               .append("\"ingresos\":").append(valorAJson(m.get("ingresos"))).append("}");
         }
@@ -122,7 +123,7 @@ public class ReporteServlet extends HttpServlet {
         for (int i = 0; i < lista.size(); i++) {
             if (i > 0) sb.append(",");
             Map<String, Object> m = lista.get(i);
-            sb.append("{\"nombre\":\"").append(escapar(String.valueOf(m.get("nombre")))).append("\",")
+            sb.append("{\"nombre\":\"").append(JsonUtil.escapar(String.valueOf(m.get("nombre")))).append("\",")
               .append("\"pedidos\":").append(valorAJson(m.get("pedidos"))).append(",")
               .append("\"gastado\":").append(valorAJson(m.get("gastado"))).append("}");
         }
@@ -133,11 +134,7 @@ public class ReporteServlet extends HttpServlet {
     private String valorAJson(Object v) {
         if (v == null) return "0";
         if (v instanceof Number) return String.valueOf(v);
-        return "\"" + escapar(String.valueOf(v)) + "\"";
+        return "\"" + JsonUtil.escapar(String.valueOf(v)) + "\"";
     }
 
-    private String escapar(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\").replace("\"", "\\\"");
-    }
 }

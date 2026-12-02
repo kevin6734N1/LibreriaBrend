@@ -16,48 +16,8 @@
   <title>Mis Pedidos | Librería Brenda</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    .icon-img    { width: 24px; height: 24px; vertical-align: middle; }
-    .cuenta-dropdown { position: relative; display: inline-block; }
-    .cuenta-dropdown-btn {
-      background: none;
-      border: none;
-      cursor: pointer;
-      font-family: inherit;
-      color: var(--azul-dark);
-      font-weight: 700;
-      font-size: 0.88rem;
-      padding: 7px 14px;
-      border-radius: 6px;
-      transition: background 0.2s;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .cuenta-dropdown-btn:hover { background: rgba(0,0,0,0.1); }
-    .cuenta-dropdown-menu {
-      display: none;
-      position: absolute;
-      right: 0;
-      top: 100%;
-      margin-top: 4px;
-      background: #fff;
-      border: 1px solid #e0e0e0;
-      border-radius: 8px;
-      box-shadow: 0 6px 16px rgba(0,0,0,0.12);
-      min-width: 170px;
-      z-index: 200;
-      overflow: hidden;
-    }
-    .cuenta-dropdown-menu.show { display: block; }
-    .cuenta-dropdown-menu a {
-      display: block;
-      padding: 10px 16px;
-      color: #333;
-      text-decoration: none;
-      font-size: 0.88rem;
-      font-weight: 600;
-    }
-    .cuenta-dropdown-menu a:hover { background: #f2f5fb; }
+    /* El navbar y el menu de cuenta viven compartidos en css/style.css
+       (Fase 3); aqui solo quedan los estilos propios de la pagina. */
     .estado-icon { width: 18px; height: 18px; vertical-align: middle; margin-right: 5px; }
 
     .filtros-wrap { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:22px; }
@@ -194,41 +154,9 @@
 
   <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
 
-  <!-- NAVBAR -->
-  <nav class="navbar" aria-label="Navegación principal">
-    <a href="index.jsp" class="logo">
-      <img src="images/libro-logo.png" class="icon-img" style="width:30px;height:30px;" alt="">
-      Librería Brenda
-    </a>
-    <div class="search-bar">
-      <input type="text" placeholder="Buscar productos..." aria-label="Buscar productos">
-      <button aria-label="Buscar">&#128269;</button>
-    </div>
-    <div class="navbar-links">
-      <a href="index.jsp"><img src="images/tienda.png" class="icon-img" alt=""> Inicio</a>
-      <%
-        String rolSesion = (String) session.getAttribute("rol");
-        String nombreCliente = (String) session.getAttribute("clienteNombre");
-      %>
-      <% if ("cliente".equals(rolSesion) && nombreCliente != null) { %>
-        <div class="cuenta-dropdown">
-          <button class="cuenta-dropdown-btn" onclick="toggleCuentaMenu(event)" aria-haspopup="true" aria-expanded="false">
-            <img src="images/usuario.png" class="icon-img" alt=""> Hola, <%= libreria.util.HtmlUtil.escapar(nombreCliente.split(" ")[0]) %> ▾
-          </button>
-          <div class="cuenta-dropdown-menu" id="cuenta-dropdown-menu">
-            <a href="pedidos.jsp">Mis Pedidos</a>
-            <a href="LogoutServlet">Cerrar sesión</a>
-          </div>
-        </div>
-      <% } else { %>
-        <a href="login.jsp"><img src="images/usuario.png" class="icon-img" alt=""> Mi cuenta</a>
-      <% } %>
-      <a href="carrito.jsp" class="btn-carrito" style="position:relative">
-        <img src="images/carrito.png" class="icon-img" alt=""> Carrito
-        <span class="badge" id="carrito-badge" role="status" aria-live="polite" aria-label="Productos en el carrito">0</span>
-      </a>
-    </div>
-  </nav>
+  <!-- NAVBAR (compartido: WEB-INF/jspf/navbar.jspf; sin barra de busqueda:
+       aqui era una barra muerta sin handler, auditoria Fase 3) -->
+  <jsp:include page="/WEB-INF/jspf/navbar.jspf"/>
 
   <main id="contenido-principal">
 
@@ -314,22 +242,8 @@
 
   <script src="js/util.js"></script>
   <script src="js/carrito.js"></script>
+  <script src="js/menu-cuenta.js"></script>
   <script>
-    // ================================================================
-    //  MENÚ DE CUENTA (dropdown "Hola, {nombre}")
-    // ================================================================
-    function toggleCuentaMenu(e) {
-      e.stopPropagation();
-      var menu = document.getElementById('cuenta-dropdown-menu');
-      var abierto = menu ? menu.classList.toggle('show') : false;
-      e.currentTarget.setAttribute('aria-expanded', abierto ? 'true' : 'false');
-    }
-    document.addEventListener('click', function() {
-      var menu = document.getElementById('cuenta-dropdown-menu');
-      if (menu) menu.classList.remove('show');
-      var btn = document.querySelector('.cuenta-dropdown-btn');
-      if (btn) btn.setAttribute('aria-expanded', 'false');
-    });
 
     // ===== PEDIDOS — cargados desde MySQL vía PedidoServlet =====
     var todosPedidos = [];

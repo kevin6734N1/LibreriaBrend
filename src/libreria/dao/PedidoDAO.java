@@ -32,11 +32,6 @@ public class PedidoDAO {
      * @throws StockInsuficienteException si algun item pide mas stock del disponible
      * @throws CodigoPromoInvalidoException si el codigo promocional ya no se puede usar
      */
-    /** Compatibilidad: crea el pedido sin codigo promocional. */
-    public boolean crear(Pedido pedido, int clienteId) {
-        return crear(pedido, clienteId, null);
-    }
-
     public boolean crear(Pedido pedido, int clienteId, String codigoPromo) {
         String sqlPedido = "INSERT INTO pedidos (id, cliente_id, fecha, estado, subtotal, descuento, envio, total, direccion_entrega, metodo_pago) " +
                             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -73,7 +68,7 @@ public class PedidoDAO {
                 if (!hayStock) {
                     String nombre = productoDAO.obtenerNombre(con, productoId);
                     con.rollback();
-                    throw new StockInsuficienteException(nombre, productoId, item.getCantidad());
+                    throw new StockInsuficienteException(nombre, item.getCantidad());
                 }
             }
 
@@ -121,7 +116,7 @@ public class PedidoDAO {
     public List<Map<String, Object>> listarPorCliente(int clienteId) {
         String sql = "SELECT p.id, p.fecha, p.estado, p.subtotal, p.descuento, p.envio, p.total, p.direccion_entrega, p.metodo_pago " +
                      "FROM pedidos p WHERE p.cliente_id = ? ORDER BY p.fecha DESC";
-        return ejecutarListaPedidos(sql, clienteId, true);
+        return ejecutarLista(sql, true, clienteId);
     }
 
     private static final String SQL_PEDIDOS_ADMIN =
@@ -144,27 +139,48 @@ public class PedidoDAO {
 
     /** Una pagina de pedidos para el panel admin (sin items), mas recientes primero. */
     public List<Map<String, Object>> listarPagina(int limite, int offset) {
-        return ejecutarListaAdmin(SQL_PEDIDOS_ADMIN + "ORDER BY p.fecha DESC, p.id DESC LIMIT ? OFFSET ?", limite, offset);
+        return ejecutarLista(SQL_PEDIDOS_ADMIN + "ORDER BY p.fecha DESC, p.id DESC LIMIT ? OFFSET ?", false, limite, offset);
     }
 
     /** Los ultimos pedidos para el dashboard admin (sin items). */
     public List<Map<String, Object>> listarRecientes(int limite) {
-        return ejecutarListaAdmin(SQL_PEDIDOS_ADMIN + "ORDER BY p.fecha DESC, p.id DESC LIMIT ?", limite);
+        return ejecutarLista(SQL_PEDIDOS_ADMIN + "ORDER BY p.fecha DESC, p.id DESC LIMIT ?", false, limite);
     }
 
-    /** Mapea filas del SELECT admin SIN cargar items: el panel no los renderiza. */
-    private List<Map<String, Object>> ejecutarListaAdmin(String sql, int... params) {
+    /**
+     * Mapea encabezados de pedidos (Fase 3: fusion de los dos ejecutarLista*
+     * que duplicaban el mapeo). La columna "cliente" solo existe en el
+     * SELECT del panel admin; cuando esta, se incluye.
+     *
+     * Con incluirItems=true, los items de TODOS los pedidos se cargan en
+     * UNA sola query (adjuntarItems): antes era una query por pedido, el
+     * N+1 del historial del cliente (auditoria #14).
+     */
+    private List<Map<String, Object>> ejecutarLista(String sql, boolean incluirItems, Object... params) {
         List<Map<String, Object>> lista = new ArrayList<>();
         try (Connection con = ConexionBD.getConexion();
              PreparedStatement ps = con.prepareStatement(sql)) {
 
-            for (int i = 0; i < params.length; i++) ps.setInt(i + 1, params[i]);
+            for (int i = 0; i < params.length; i++) ps.setObject(i + 1, params[i]);
 
             try (ResultSet rs = ps.executeQuery()) {
+
+                // La columna del nombre del cliente solo esta en el SELECT del
+                // panel admin; findColumn no necesita fila actual.
+                boolean hayCliente;
+                try {
+                    rs.findColumn("nombres");
+                    hayCliente = true;
+                } catch (SQLException sinColumnaCliente) {
+                    hayCliente = false;
+                }
+
                 while (rs.next()) {
                     Map<String, Object> p = new LinkedHashMap<>();
                     p.put("id", rs.getString("id"));
-                    p.put("cliente", rs.getString("nombres") + " " + rs.getString("apellidos"));
+                    if (hayCliente) {
+                        p.put("cliente", rs.getString("nombres") + " " + rs.getString("apellidos"));
+                    }
                     p.put("fecha", rs.getTimestamp("fecha"));
                     p.put("estado", rs.getString("estado"));
                     p.put("subtotal", rs.getDouble("subtotal"));
@@ -176,49 +192,32 @@ public class PedidoDAO {
                     lista.add(p);
                 }
             }
+
+            if (incluirItems) adjuntarItems(con, lista);
         } catch (SQLException e) {
             e.printStackTrace();
         }
         return lista;
     }
 
-    private List<Map<String, Object>> ejecutarListaPedidos(String sql, int clienteId, boolean incluirItems) {
-        List<Map<String, Object>> lista = new ArrayList<>();
-        try (Connection con = ConexionBD.getConexion();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+    /**
+     * Adjunta a cada pedido su lista "items" con una sola query IN (...)
+     * para toda la pagina, en vez de una query por pedido. Los pedidos sin
+     * items quedan con lista vacia (el frontend siempre itera p.items).
+     */
+    private void adjuntarItems(Connection con, List<Map<String, Object>> pedidos) throws SQLException {
+        for (Map<String, Object> p : pedidos) p.put("items", new ArrayList<Map<String, Object>>());
+        if (pedidos.isEmpty()) return;
 
-            ps.setInt(1, clienteId);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    Map<String, Object> p = new LinkedHashMap<>();
-                    p.put("id", rs.getString("id"));
-                    p.put("fecha", rs.getTimestamp("fecha"));
-                    p.put("estado", rs.getString("estado"));
-                    p.put("subtotal", rs.getDouble("subtotal"));
-                    p.put("descuento", rs.getDouble("descuento"));
-                    p.put("envio", rs.getDouble("envio"));
-                    p.put("total", rs.getDouble("total"));
-                    p.put("direccion", rs.getString("direccion_entrega"));
-                    p.put("pago", rs.getString("metodo_pago"));
-                    if (incluirItems) p.put("items", obtenerItems(con, rs.getString("id")));
-                    lista.add(p);
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return lista;
-    }
+        StringBuilder sql = new StringBuilder(
+            "SELECT pi.pedido_id, pr.nombre, pr.imagen, pi.cantidad, pi.precio_unitario " +
+            "FROM pedido_items pi JOIN productos pr ON pr.id = pi.producto_id WHERE pi.pedido_id IN (");
+        for (int i = 0; i < pedidos.size(); i++) sql.append(i == 0 ? "?" : ",?");
+        sql.append(")");
 
-    /** Obtiene los items (productos) de un pedido especifico. */
-    private List<Map<String, Object>> obtenerItems(Connection con, String pedidoId) throws SQLException {
-        String sql = "SELECT pr.nombre, pr.imagen, pi.cantidad, pi.precio_unitario " +
-                     "FROM pedido_items pi JOIN productos pr ON pr.id = pi.producto_id " +
-                     "WHERE pi.pedido_id = ?";
-
-        List<Map<String, Object>> items = new ArrayList<>();
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, pedidoId);
+        Map<String, List<Map<String, Object>>> porPedido = new LinkedHashMap<>();
+        try (PreparedStatement ps = con.prepareStatement(sql.toString())) {
+            for (int i = 0; i < pedidos.size(); i++) ps.setString(i + 1, (String) pedidos.get(i).get("id"));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     Map<String, Object> it = new LinkedHashMap<>();
@@ -226,28 +225,20 @@ public class PedidoDAO {
                     it.put("img", rs.getString("imagen"));
                     it.put("qty", rs.getInt("cantidad"));
                     it.put("precio", rs.getDouble("precio_unitario"));
-                    items.add(it);
+                    porPedido.computeIfAbsent(rs.getString("pedido_id"), k -> new ArrayList<>()).add(it);
                 }
             }
         }
-        return items;
+        for (Map<String, Object> p : pedidos) {
+            List<Map<String, Object>> items = porPedido.get(p.get("id"));
+            if (items != null) p.put("items", items);
+        }
     }
 
     // Estados en los que un pedido ya se considera una venta real y por lo
     // tanto debe tener su comprobante emitido (si todavia no lo tiene).
     private static final List<String> ESTADOS_VENTA_CONFIRMADA =
         List.of("CONFIRMADO", "ENVIADO", "ENTREGADO");
-
-    /**
-     * Cambia el estado de un pedido (PENDIENTE, CONFIRMADO, ENVIADO, ENTREGADO, CANCELADO).
-     * Sobrecarga de compatibilidad sin administrador. OJO: no identifica al
-     * llamador, asi que su cancelacion usa el guard del admin (PENDIENTE o
-     * CONFIRMADO); el cliente SIEMPRE debe pasar por cancelarPedidoCliente.
-     * shortcut: sin llamadores reales hoy, se borra en Fase 3 del refactor.
-     */
-    public boolean cambiarEstado(String pedidoId, String nuevoEstado) {
-        return cambiarEstado(pedidoId, nuevoEstado, null);
-    }
 
     /**
      * Cancela un pedido SOLO si pertenece al cliente indicado Y su estado

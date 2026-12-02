@@ -1,0 +1,61 @@
+<%--
+  Navbar compartido del lado cliente (Fase 3: vivia triplicado en index,
+  carrito y pedidos, con la logica de rol distinta entre copias).
+
+  Incluir con:
+      <jsp:include page="/WEB-INF/jspf/navbar.jspf">
+        <jsp:param name="busqueda" value="true"/>   <!-- solo index: alli
+             existe buscarProductos(); en el resto era una barra muerta -->
+      </jsp:include>
+--%>
+<%
+  String rolSesion = (String) session.getAttribute("rol");
+  String nombreCliente = (String) session.getAttribute("clienteNombre");
+  boolean conBusqueda = "true".equals(request.getParameter("busqueda"));
+%>
+<nav class="navbar" aria-label="Navegación principal">
+  <a href="index.jsp" class="logo">
+    <img src="images/libro-logo.png" class="icon-img" alt="">
+    Librería Brenda
+  </a>
+
+  <% if (conBusqueda) { %>
+    <div class="search-bar">
+      <input type="text" id="busqueda" aria-label="Buscar productos" placeholder="Buscar libros, cuadernos, útiles...">
+      <button onclick="buscarProductos()" aria-label="Buscar">🔍</button>
+    </div>
+  <% } %>
+
+  <div class="navbar-links">
+    <% if ("cliente".equals(rolSesion) && nombreCliente != null) { %>
+      <div class="cuenta-dropdown">
+        <button class="cuenta-dropdown-btn" onclick="toggleCuentaMenu(event)" aria-haspopup="true" aria-expanded="false">
+          <img src="images/usuario.png" class="icon-img" alt=""> Hola, <%= libreria.util.HtmlUtil.escapar(nombreCliente.split(" ")[0]) %> ▾
+        </button>
+        <div class="cuenta-dropdown-menu" id="cuenta-dropdown-menu">
+          <a href="pedidos.jsp">Mis Pedidos</a>
+          <a href="LogoutServlet">Cerrar sesión</a>
+        </div>
+      </div>
+    <% } else if ("admin".equals(rolSesion)) { %>
+      <%-- Un administrador no es un comprador: se le lleva a su panel en
+           lugar de ofrecerle "Ingresar" o el carrito de compras. --%>
+      <a href="admin.jsp">
+        <img src="images/dashboard.png" class="icon-img" alt=""> Panel admin
+      </a>
+      <a href="LogoutServlet">Cerrar sesión</a>
+    <% } else { %>
+      <a href="login.jsp">
+        <img src="images/usuario.png" class="icon-img" alt="Cuenta"> Ingresar
+      </a>
+      <a href="registro.jsp">Registrarse</a>
+    <% } %>
+    <% if (!"admin".equals(rolSesion)) { %>
+    <a href="carrito.jsp" class="btn-carrito" style="position:relative">
+      <img src="images/carrito.png" class="icon-img" alt="">
+      Carrito
+      <span class="badge" id="carrito-badge" role="status" aria-live="polite" aria-label="Productos en el carrito">0</span>
+    </a>
+    <% } %>
+  </div>
+</nav>

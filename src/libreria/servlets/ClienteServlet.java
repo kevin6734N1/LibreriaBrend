@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import libreria.dao.ClienteDAO;
+import libreria.util.JsonUtil;
 import libreria.models.Cliente;
 import libreria.models.PedidoResumen;
 
@@ -57,12 +58,12 @@ public class ClienteServlet extends HttpServlet {
 
             json.append("{")
                 .append("\"id\":").append(c.getId()).append(",")
-                .append("\"nombres\":\"").append(escapar(c.getNombres())).append("\",")
-                .append("\"apellidos\":\"").append(escapar(c.getApellidos())).append("\",")
-                .append("\"dni\":\"").append(escapar(c.getDni())).append("\",")
-                .append("\"email\":\"").append(escapar(c.getEmail())).append("\",")
-                .append("\"telefono\":\"").append(escapar(c.getTelefono())).append("\",")
-                .append("\"direccion\":\"").append(escapar(c.getDireccion())).append("\",")
+                .append("\"nombres\":\"").append(JsonUtil.escapar(c.getNombres())).append("\",")
+                .append("\"apellidos\":\"").append(JsonUtil.escapar(c.getApellidos())).append("\",")
+                .append("\"dni\":\"").append(JsonUtil.escapar(c.getDni())).append("\",")
+                .append("\"email\":\"").append(JsonUtil.escapar(c.getEmail())).append("\",")
+                .append("\"telefono\":\"").append(JsonUtil.escapar(c.getTelefono())).append("\",")
+                .append("\"direccion\":\"").append(JsonUtil.escapar(c.getDireccion())).append("\",")
                 .append("\"fechaRegistro\":").append(fechaRegistro != null ? "\"" + fechaRegistro + "\"" : "null").append(",")
                 .append("\"activo\":").append(c.isActivo()).append(",")
                 .append("\"totalPedidos\":").append(c.getTotalPedidos()).append(",")
@@ -102,7 +103,7 @@ public class ClienteServlet extends HttpServlet {
         for (int i = 0; i < pedidos.size(); i++) {
             PedidoResumen p = pedidos.get(i);
             json.append("{")
-                .append("\"id\":\"").append(escapar(p.getId())).append("\",")
+                .append("\"id\":\"").append(JsonUtil.escapar(p.getId())).append("\",")
                 .append("\"fecha\":");
             if (p.getFecha() != null) {
                 json.append("\"").append(FORMATO_FECHA.format(p.getFecha().toInstant())).append("\"");
@@ -110,7 +111,7 @@ public class ClienteServlet extends HttpServlet {
                 json.append("null");
             }
             json.append(",\"total\":").append(p.getTotal())
-                .append(",\"estado\":\"").append(escapar(p.getEstado())).append("\"}");
+                .append(",\"estado\":\"").append(JsonUtil.escapar(p.getEstado())).append("\"}");
 
             if (i < pedidos.size() - 1) json.append(",");
         }
@@ -151,14 +152,4 @@ public class ClienteServlet extends HttpServlet {
         }
     }
 
-    private String escapar(String texto) {
-        if (texto == null) {
-            return "";
-        }
-        return texto.replace("\\", "\\\\")
-                    .replace("\"", "\\\"")
-                    .replace("\n", "\\n")
-                    .replace("\r", "\\r")
-                    .replace("\t", "\\t");
-    }
 }

@@ -27,13 +27,12 @@ hs_err_pid*.log
 # --- Configuración local con credenciales ---
 # La plantilla db.properties.example SÍ se versiona; las credenciales reales no.
 WebContent/WEB-INF/db.properties
-*.properties
-!docs/**/*.properties
 *.env
 .env
 .env.*
-context.xml
-!docs/**/context.xml
+# context.xml SÍ se versiona desde Fase 3: el Resource del pool JNDI
+# (META-INF/context.xml) es configuración del producto, sin credenciales
+# distintas de las de desarrollo que ya documenta el README.
 *.jks
 *.keystore
 *.p12

@@ -9,6 +9,12 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public class Pedido {
 
+    /** Regla de envio (D3 del Sprint 0): gratis si (subtotal - descuento) >= 30. */
+    public static final double ENVIO_GRATIS_DESDE = 30.0;
+
+    /** Regla de envio (D3): costo fijo cuando no se alcanza el umbral. */
+    public static final double COSTO_ENVIO = 10.0;
+
     public enum Estado {
         PENDIENTE, CONFIRMADO, ENVIADO, ENTREGADO, CANCELADO
     }
@@ -31,7 +37,6 @@ public class Pedido {
     private static final AtomicLong SECUENCIA = new AtomicLong(System.currentTimeMillis());
 
     private String          id;
-    private String          clienteEmail;
     private Date            fecha;
     private Estado          estado;
     private List<ItemPedido> items;
@@ -50,7 +55,6 @@ public class Pedido {
 
     // ---- Getters ----
     public String           getId()              { return id; }
-    public String           getClienteEmail()    { return clienteEmail; }
     public Date             getFecha()           { return fecha; }
     public Estado           getEstado()          { return estado; }
     public List<ItemPedido> getItems()           { return items; }
@@ -63,7 +67,6 @@ public class Pedido {
 
     // ---- Setters ----
     public void setId(String id)                         { this.id = id; }
-    public void setClienteEmail(String clienteEmail)     { this.clienteEmail = clienteEmail; }
     public void setFecha(Date fecha)                     { this.fecha = fecha; }
     public void setEstado(Estado estado)                 { this.estado = estado; }
     public void setItems(List<ItemPedido> items)         { this.items = items; }
@@ -85,13 +88,14 @@ public class Pedido {
 
     /**
      * Recalcula subtotal, envio y total.
-     *  - Envio gratis si (subtotal - descuento) >= 30, sino S/10.
+     *  - Envio gratis si (subtotal - descuento) >= ENVIO_GRATIS_DESDE,
+     *    sino COSTO_ENVIO (regla D3, mismas constantes que CodigoPromoDAO).
      *  - El descuento se conserva tal cual (0 por defecto); PedidoServlet lo
      *    asigna con setDescuento() cuando hay un codigo promocional valido.
      */
     public double calcularTotal() {
         calcularSubtotal();
-        this.envio = (subtotal - descuento) >= 30 ? 0 : 10;
+        this.envio = (subtotal - descuento) >= ENVIO_GRATIS_DESDE ? 0 : COSTO_ENVIO;
         this.total = subtotal - descuento + envio;
         return this.total;
     }

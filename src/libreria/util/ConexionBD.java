@@ -14,11 +14,20 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
+import javax.naming.InitialContext;
+import javax.naming.NamingException;
+import javax.sql.DataSource;
+
 /**
  * ConexionBD - Libreria Brenda
- * Clase utilitaria centralizada para obtener conexiones JDBC.
+ * Punto unico de acceso a conexiones JDBC.
  *
- * La configuracion NO vive en el codigo. Se resuelve, por orden de prioridad:
+ * Dentro de Tomcat usa el POOL NATIVO del contenedor (JNDI): el recurso
+ * jdbc/libreriaBrenda definido en META-INF/context.xml. Fuera del
+ * contenedor (tests DAO de la CI, herramientas de consola) no hay JNDI y
+ * cae a DriverManager directo con la misma resolucion de configuracion.
+ *
+ * La configuracion NO vive en el codigo. Se resuelve, por orden:
  *
  *   1. Propiedad del sistema de la JVM (-DDB_NAME=...).
  *   2. Variable de entorno (export DB_NAME=...).
@@ -26,37 +35,17 @@ import java.util.Properties;
  *   4. Valor por defecto.
  *
  * Claves: DB_URL, DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD.
- *   DB_URL       URL JDBC completa (si se define, ignora HOST/PORT/BD)
- *   DB_HOST      host del motor (por defecto localhost)
- *   DB_PORT      puerto (por defecto 3306)
- *   DB_NAME      nombre de la base de datos (por defecto libreria_brenda)
- *   DB_USER      usuario (por defecto root)
- *   DB_PASSWORD  contrasena (por defecto vacia)
- *
- * El archivo permite arrancar desde el IDE (VS Code, Eclipse) sin configurar
- * variables de entorno en el servidor. NO se versiona: copia
- * db.properties.example a db.properties y ajusta tus credenciales locales.
- * DB_CONFIG puede apuntar a otra ruta absoluta si prefieres tenerlo fuera
- * del proyecto.
+ * db.properties NO se versiona: copia db.properties.example y ajusta tus
+ * credenciales locales.
  *
  * USO en un servlet o DAO:
  *     Connection con = ConexionBD.getConexion();
  *     ... hacer queries ...
  *     ConexionBD.cerrar(con);
  *
- * POOL DE CONEXIONES (QA-S4-02)
- * ------------------------------
- * Antes, cada llamada a getConexion() abria una conexion fisica nueva al
- * motor y cerrar(con) la destruia. Bajo carga sostenida eso agotaba el rango
- * de puertos efimeros del sistema operativo (decenas de miles de sockets en
- * TIME_WAIT) y producia CommunicationsException, dejando el sistema sin
- * capacidad de atender solicitudes.
- *
- * Ahora las conexiones fisicas se prestan de un pool con un maximo acotado
- * (DB_POOL_MAX, por defecto 20). La API publica NO cambia: getConexion()
- * sigue devolviendo una Connection utilizable y cerrar(con) la devuelve al
- * pool en lugar de cerrarla. El uso con try-with-resources ya presente en los
- * DAOs tambien funciona: el proxy devuelve la conexion al pool al cerrarse.
+ * shortcut: pool propio (~300 l. de proxy/cola/CAS) eliminado en Fase 3;
+ * el pool nativo del contador lo gestionaba Tomcat con anos de fixes de
+ * concurrencia que no vamos a reimplementar.
  */
 public class ConexionBD {
 
@@ -78,35 +67,17 @@ public class ConexionBD {
 
     private static final String DRIVER = "com.mysql.cj.jdbc.Driver";
 
-    /**
-     * Tamano maximo del pool de conexiones fisicas (DB_POOL_MAX).
-     *
-     * QA-S4-02: 20 conexiones resultaban insuficientes para la carga mixta de
-     * 45 usuarios concurrentes (30 clientes + 15 administradores): las peticiones
-     * aguardaban hasta 10 s por una conexion y la latencia maxima llegaba a
-     * 49 s. Con 60 conexiones, por debajo del max_connections del motor (151),
-     * la latencia se mantiene estable y se reserva margen para las conexiones
-     * de administracion y de la propia suite de pruebas.
-     */
-    private static final int POOL_MAX = Integer.parseInt(config("DB_POOL_MAX", "60"));
+    /** Recurso JNDI del pool del contenedor (META-INF/context.xml). */
+    private static final String RECURSO_JNDI = "java:comp/env/jdbc/libreriaBrenda";
 
     /**
-     * Tiempo maximo de espera para obtener una conexion del pool, en ms.
-     *
-     * QA-S4-02: se amplia a 20 s para que una rafaga de concurrencia no se
-     * traduzca en errores de negocio, sino en una espera acotada y medible.
+     * Pool del contenedor, resuelto una sola vez. Fuera de Tomcat no existe
+     * el contexto JNDI y queda en null: se usa DriverManager directo.
      */
-    private static final long POOL_ESPERA_MS = Long.parseLong(config("DB_POOL_TIMEOUT_MS", "20000"));
+    private static DataSource poolContenedor;
 
-    /** Conexiones fisicas disponibles para reutilizacion. */
-    private static final java.util.concurrent.ConcurrentLinkedQueue<Connection> POOL =
-            new java.util.concurrent.ConcurrentLinkedQueue<>();
-
-    /** Numero de conexiones fisicas abiertas actualmente por el pool. */
-    private static final java.util.concurrent.atomic.AtomicInteger POOL_ABIERTAS =
-            new java.util.concurrent.atomic.AtomicInteger(0);
-
-    // Bloque estatico: carga el driver una sola vez al iniciar la aplicacion
+    // Bloque estatico: carga el driver una sola vez (solo para la via
+    // DriverManager; el pool del contenedor trae el suyo en el Resource).
     static {
         try {
             Class.forName(DRIVER);
@@ -119,6 +90,46 @@ public class ConexionBD {
 
     private ConexionBD() {
         // Clase utilitaria, no se instancia
+    }
+
+    /**
+     * Obtiene una conexion lista para usar: del pool del contenedor si hay
+     * JNDI (Tomcat), o fisica nueva via DriverManager si no (tests, consola).
+     * La conexion se devuelve con cerrar(con): dentro del contenedor eso la
+     * regresa al pool (el pool hace rollback automatico si quedo una
+     * transaccion abierta).
+     */
+    public static Connection getConexion() throws SQLException {
+        DataSource pool = poolDelContenedor();
+        if (pool != null) {
+            return pool.getConnection();
+        }
+        return DriverManager.getConnection(URL, USUARIO, PASSWORD);
+    }
+
+    /** Resuelve (una vez) el pool JNDI; null si no hay contenedor con JNDI. */
+    private static synchronized DataSource poolDelContenedor() {
+        if (poolContenedor != null) return poolContenedor;
+        try {
+            poolContenedor = (DataSource) new InitialContext().lookup(RECURSO_JNDI);
+        } catch (NamingException sinContenedor) {
+            // Fuera de Tomcat (tests DAO de la CI, herramientas): sin JNDI.
+            poolContenedor = null;
+        }
+        return poolContenedor;
+    }
+
+    /**
+     * Cierra la conexion (o la devuelve al pool del contenedor).
+     * Nombre y firma intactos para no romper los DAO existentes.
+     */
+    public static void cerrar(Connection con) {
+        if (con == null) return;
+        try {
+            con.close();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
     }
 
     /**
@@ -188,188 +199,5 @@ public class ConexionBD {
         if (valor == null || valor.isEmpty()) valor = System.getenv(clave);
         if (valor == null || valor.isEmpty()) valor = ARCHIVO.getProperty(clave);
         return (valor == null || valor.isEmpty()) ? porDefecto : valor;
-    }
-
-    /**
-     * Obtiene una conexion lista para usar.
-     *
-     * QA-S4-02: la conexion fisica se toma del pool si hay alguna disponible;
-     * si no, se abre una nueva mientras el pool no haya alcanzado su maximo.
-     * Si se alcanza el maximo, se espera hasta DB_POOL_TIMEOUT_MS a que se
-     * devuelva alguna conexion.
-     *
-     * @return Connection lista para usar
-     * @throws SQLException si el motor no esta corriendo o las
-     *         credenciales configuradas son incorrectas
-     */
-    public static Connection getConexion() throws SQLException {
-        long limite = System.currentTimeMillis() + POOL_ESPERA_MS;
-
-        while (true) {
-            Connection prestada = POOL.poll();
-            if (prestada != null) {
-                if (prestada.isClosed()) {
-                    POOL_ABIERTAS.decrementAndGet();
-                    continue;
-                }
-                try {
-                    if (!prestada.getAutoCommit()) {
-                        prestada.rollback();
-                        prestada.setAutoCommit(true);
-                    }
-                    return envolver(prestada);
-                } catch (SQLException invalida) {
-                    POOL_ABIERTAS.decrementAndGet();
-                    try { prestada.close(); } catch (SQLException ignorada) { }
-                    continue;
-                }
-            }
-
-            if (POOL_ABIERTAS.get() < POOL_MAX) {
-                POOL_ABIERTAS.incrementAndGet();
-                try {
-                    Connection nueva = DriverManager.getConnection(URL, USUARIO, PASSWORD);
-                    nueva.setAutoCommit(true);
-                    return envolver(nueva);
-                } catch (SQLException fallo) {
-                    POOL_ABIERTAS.decrementAndGet();
-                    throw fallo;
-                }
-            }
-
-            if (System.currentTimeMillis() >= limite) {
-                throw new SQLException(
-                    "No se obtuvo una conexion del pool en " + POOL_ESPERA_MS
-                    + " ms (maximo " + POOL_MAX + " conexiones abiertas).");
-            }
-            try {
-                Thread.sleep(25);
-            } catch (InterruptedException interrumpido) {
-                Thread.currentThread().interrupt();
-                throw new SQLException("Espera interrumpida al pedir una conexion del pool.", interrumpido);
-            }
-        }
-    }
-
-    /**
-     * Envuelve la conexion fisica en un proxy cuyo close() la devuelve al pool.
-     *
-     * QA-S4-02: los DAO usan try-with-resources, que invoca close() sobre la
-     * conexion. Sin este proxy, close() cerraria la conexion fisica y el pool
-     * no serviria de nada. Con el proxy, close() devuelve la conexion al pool
-     * y el uso con try-with-resources y el uso con ConexionBD.cerrar() se
-     * comportan igual.
-     */
-    private static Connection envolver(Connection fisica) {
-        return (Connection) java.lang.reflect.Proxy.newProxyInstance(
-                ConexionBD.class.getClassLoader(),
-                new Class<?>[]{Connection.class},
-                new ManejadorPool(fisica));
-    }
-
-    /** Intercepta close() para devolver la conexion fisica al pool. */
-    private static final class ManejadorPool implements java.lang.reflect.InvocationHandler {
-        private final Connection fisica;
-        /** Evita devolver la misma conexion al pool dos veces. */
-        private boolean devuelta;
-
-        ManejadorPool(Connection fisica) {
-            this.fisica = fisica;
-        }
-
-        @Override
-        public Object invoke(Object proxy, java.lang.reflect.Method metodo, Object[] args) throws Throwable {
-            String nombre = metodo.getName();
-            if ("close".equals(nombre)) {
-                synchronized (this) {
-                    if (!devuelta) {
-                        devuelta = true;
-                        devolverAlPool(fisica);
-                    }
-                }
-                return null;
-            }
-            if ("isWrapperFor".equals(nombre) && args != null && args.length == 1) {
-                return Boolean.valueOf(args[0] == Connection.class);
-            }
-            if ("unwrap".equals(nombre) && args != null && args.length == 1) {
-                if (args[0] == Connection.class) return fisica;
-                if (args[0] == proxy.getClass()) return proxy;
-            }
-            if ("hashCode".equals(nombre)) return Integer.valueOf(System.identityHashCode(proxy));
-            if ("equals".equals(nombre)) return Boolean.valueOf(proxy == args[0]);
-            if ("toString".equals(nombre)) return "ConexionPool[" + fisica + "]";
-            try {
-                return metodo.invoke(fisica, args);
-            } catch (java.lang.reflect.InvocationTargetException e) {
-                throw e.getCause();
-            }
-        }
-    }
-
-    /** Devuelve una conexion fisica al pool; la destruye si el pool esta lleno. */
-    private static void devolverAlPool(Connection fisica) {
-        try {
-            if (fisica.isClosed()) {
-                POOL_ABIERTAS.decrementAndGet();
-                return;
-            }
-            if (!fisica.getAutoCommit()) {
-                fisica.rollback();
-                fisica.setAutoCommit(true);
-            }
-            if (POOL_ABIERTAS.get() <= POOL_MAX && POOL.offer(fisica)) {
-                return;
-            }
-            fisica.close();
-            POOL_ABIERTAS.decrementAndGet();
-        } catch (SQLException e) {
-            POOL_ABIERTAS.decrementAndGet();
-            try { fisica.close(); } catch (SQLException ex) { ex.printStackTrace(); }
-        }
-    }
-
-    /**
-     * Devuelve la conexion al pool en lugar de cerrar la conexion fisica.
-     *
-     * QA-S4-02: nombre y firma intactos para no romper los DAO existentes.
-     */
-    public static void cerrar(Connection con) {
-        if (con == null) return;
-        if (con instanceof java.lang.reflect.Proxy) {
-            // El proxy ya sabe devolver la conexion fisica al pool.
-            try {
-                con.close();
-            } catch (SQLException e) {
-                e.printStackTrace();
-            }
-            return;
-        }
-        devolverAlPool(con);
-    }
-
-    /** Numero de conexiones fisicas abiertas actualmente por el pool (diagnostico). */
-    public static int conexionesAbiertas() {
-        return POOL_ABIERTAS.get();
-    }
-
-    /** Numero de conexiones disponibles en el pool (diagnostico). */
-    public static int conexionesDisponibles() {
-        return POOL.size();
-    }
-
-    /**
-     * Metodo de prueba rapida: ejecutar este main para verificar que la
-     * conexion funciona antes de integrar con los servlets. No imprime la
-     * contrasena.
-     */
-    public static void main(String[] args) {
-        System.out.println("Conectando a " + URL + " como " + USUARIO);
-        try (Connection con = getConexion()) {
-            System.out.println("Conexion exitosa a la base de datos: " + BD);
-        } catch (SQLException e) {
-            System.out.println("ERROR al conectar con la base de datos:");
-            e.printStackTrace();
-        }
     }
 }

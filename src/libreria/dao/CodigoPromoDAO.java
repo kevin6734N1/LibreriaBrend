@@ -1,6 +1,7 @@
 package libreria.dao;
 
 import libreria.models.CodigoPromo;
+import libreria.models.Pedido;
 import libreria.util.ConexionBD;
 
 import java.sql.*;
@@ -74,9 +75,11 @@ public class CodigoPromoDAO {
             if (descuento <= 0) return Resultado.fallo("El código no aplica a este pedido.");
 
             // Evita que un codigo haga pagar MAS por el envio: si el subtotal ya
-            // alcanzaba el envio gratis y el descuento lo deja por debajo de S/30,
-            // el cliente pagaria mas con codigo que sin el (ej. LIBRO5 sobre S/32).
-            if (subtotal >= 30 && (subtotal - descuento) < 30) {
+            // alcanzaba el envio gratis y el descuento lo deja por debajo del
+            // umbral, el cliente pagaria mas con codigo que sin el (ej. LIBRO5
+            // sobre S/32). Umbral compartido con Pedido (D3), no numero magico.
+            if (subtotal >= Pedido.ENVIO_GRATIS_DESDE
+                    && (subtotal - descuento) < Pedido.ENVIO_GRATIS_DESDE) {
                 return Resultado.fallo("Este código haría que pagues más por el envío. Prueba con otro.");
             }
 

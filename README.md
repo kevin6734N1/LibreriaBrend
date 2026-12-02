@@ -90,7 +90,7 @@ El proyecto implementa el patrón de arquitectura **MVC (Modelo-Vista-Controlado
 - **Lenguaje:** Java 21 (LTS) — probado en OpenJDK / Eclipse Temurin 21.
 - **Servidor de Aplicaciones:** Apache Tomcat 11.
 - **Estándares Web:** Jakarta EE 10 (Jakarta Servlet 6.0, Jakarta Server Pages 3.1).
-- **Persistencia:** JDBC nativo con transacciones explícitas (`setAutoCommit(false)`), consultas preparadas (`PreparedStatement`) y pool de conexiones configurable.
+- **Persistencia:** JDBC nativo con transacciones explícitas (`setAutoCommit(false)`), consultas preparadas (`PreparedStatement`) y pool de conexiones **nativo de Tomcat** (JNDI, `META-INF/context.xml`); fuera del contenedor (tests DAO de la CI) se usa `DriverManager` directo.
 - **Motor de Base de Datos:** MySQL 8.4 LTS (InnoDB), en Docker (`mysql:8.4`).
 - **Frontend:** HTML5 semántico, CSS3 sin dependencias pesadas y JavaScript nativo asíncrono (`fetch`).
 - **Seguridad:** BCrypt (`jbcrypt-0.4.jar`).
@@ -185,7 +185,13 @@ mysql -u root -p < database/demo/libreria_brenda_demo.sql
 
 ### 2. Configuración de la Conexión
 
-La clase `ConexionBD` resuelve las credenciales de conexión de forma desacoplada y sin necesidad de modificar el código fuente, respetando la siguiente jerarquía de precedencia:
+Dentro de Tomcat la app usa el **pool nativo del contenedor** (JNDI): el recurso
+`jdbc/libreriaBrenda` está definido en `WebContent/META-INF/context.xml` con las
+credenciales de desarrollo por defecto; para apuntar a otra base (p. ej. la de
+pruebas) sobrescríbelo con un descriptor
+`conf/Catalina/localhost/LibreriaBrend.xml` en tu instalación de Tomcat, sin
+tocar el repo. Fuera del contenedor, `ConexionBD` resuelve la configuración por
+jerarquía (sin JNDI, vía `DriverManager`):
 
 1. **Parámetro del Sistema JVM** (ej. `-DDB_NAME=libreria_brenda_test`)
 2. **Variables de Entorno del Sistema** (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`)

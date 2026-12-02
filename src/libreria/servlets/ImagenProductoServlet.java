@@ -18,6 +18,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import jakarta.servlet.http.Part;
+import libreria.util.JsonUtil;
 
 /**
  * ImagenProductoServlet - Libreria Brenda
@@ -146,8 +147,8 @@ public class ImagenProductoServlet extends HttpServlet {
             return;
         }
 
-        out.print("{\"ok\":true,\"imagen\":\"" + esc(CARPETA + "/" + nombreArchivo)
-                + "\",\"nombre\":\"" + esc(nombreArchivo)
+        out.print("{\"ok\":true,\"imagen\":\"" + JsonUtil.escapar(CARPETA + "/" + nombreArchivo)
+                + "\",\"nombre\":\"" + JsonUtil.escapar(nombreArchivo)
                 + "\",\"bytes\":" + Files.size(archivoFinal) + "}");
     }
 
@@ -217,8 +218,4 @@ public class ImagenProductoServlet extends HttpServlet {
         return base + "-" + UUID.randomUUID().toString().substring(0, 8) + "." + extension;
     }
 
-    private String esc(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\").replace("\"", "\\\"");
-    }
 }

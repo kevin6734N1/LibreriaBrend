@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Pool de conexiones NATIVO de Tomcat (Fase 3 del refactor): elimina el pool
+  propio de ConexionBD (proxy + cola + CAS, ~300 lineas con una carrera
+  check-then-act documentada en la auditoria).
+
+  El recurso se publica en java:comp/env/jdbc/libreriaBrenda y ConexionBD lo
+  resuelve por JNDI cuando corre dentro del contenedor. Fuera de Tomcat
+  (tests DAO de la CI) no hay JNDI y ConexionBD cae a DriverManager.
+
+  Las credenciales de abajo son las de desarrollo del README (root/root
+  contra localhost:3306). Si tu entorno difiere, NO edites este archivo:
+  las variables de entorno (DB_HOST/DB_PORT/DB_NAME/DB_USER/DB_PASSWORD) o
+  WEB-INF/db.properties siguen teniendo prioridad para la via sin JNDI, y
+  en la via JNDI puedes sobreescribirlo con un context.xml en
+  conf/Catalina/localhost/LibriaBrend.xml fuera del repo.
+-->
+<Context>
+  <Resource name="jdbc/libreriaBrenda"
+            auth="Container"
+            type="javax.sql.DataSource"
+            maxTotal="30"
+            maxIdle="10"
+            maxWaitMillis="10000"
+            username="root"
+            password="root"
+            driverClassName="com.mysql.cj.jdbc.Driver"
+            url="jdbc:mysql://localhost:3306/libreria_brenda?useSSL=false&amp;serverTimezone=America/Lima&amp;allowPublicKeyRetrieval=true"/>
+</Context>

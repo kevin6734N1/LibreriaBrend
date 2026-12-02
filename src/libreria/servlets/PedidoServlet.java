@@ -21,6 +21,7 @@ import libreria.models.Cliente;
 import libreria.models.Pedido;
 import libreria.models.Producto;
 import libreria.util.ConexionBD;
+import libreria.util.JsonUtil;
 
 /**
  * PedidoServlet - Librería Brenda
@@ -93,12 +94,12 @@ public class PedidoServlet extends HttpServlet {
 
         CodigoPromoDAO.Resultado r = new CodigoPromoDAO().validar(req.getParameter("codigo"), clienteId, subtotal);
         if (!r.ok) {
-            out.print("{\"ok\":false,\"error\":\"" + esc(r.error) + "\"}");
+            out.print("{\"ok\":false,\"error\":\"" + JsonUtil.escapar(r.error) + "\"}");
             return;
         }
 
         out.print("{\"ok\":true,"
-                + "\"codigo\":\"" + esc(r.promo.getCodigo()) + "\","
+                + "\"codigo\":\"" + JsonUtil.escapar(r.promo.getCodigo()) + "\","
                 + "\"tipo\":\"" + r.promo.getTipo() + "\","
                 + "\"valor\":" + r.promo.getValor() + ","
                 + "\"descuento\":" + r.descuento + "}");
@@ -246,7 +247,7 @@ public class PedidoServlet extends HttpServlet {
             if (!codigoPromo.isEmpty()) {
                 CodigoPromoDAO.Resultado r = new CodigoPromoDAO().validar(codigoPromo, clienteId, pedido.getSubtotal());
                 if (!r.ok) {
-                    out.print("{\"ok\":false,\"error\":\"" + esc(r.error) + "\"}");
+                    out.print("{\"ok\":false,\"error\":\"" + JsonUtil.escapar(r.error) + "\"}");
                     return;
                 }
                 pedido.setDescuento(r.descuento);
@@ -268,10 +269,10 @@ public class PedidoServlet extends HttpServlet {
         } catch (StockInsuficienteException stockEx) {
             // No es un bug: el carrito pidio mas unidades de las que hay en stock.
             res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            out.print("{\"ok\":false,\"error\":\"" + esc(stockEx.getMessage()) + "\"}");
+            out.print("{\"ok\":false,\"error\":\"" + JsonUtil.escapar(stockEx.getMessage()) + "\"}");
         } catch (CodigoPromoInvalidoException promoEx) {
             res.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            out.print("{\"ok\":false,\"error\":\"" + esc(promoEx.getMessage()) + "\"}");
+            out.print("{\"ok\":false,\"error\":\"" + JsonUtil.escapar(promoEx.getMessage()) + "\"}");
         } catch (Exception e) {
             // El detalle tecnico queda solo en el log del servidor (QA-07):
             // nunca se devuelven mensajes de la JVM ni nombres de variables.
@@ -362,12 +363,12 @@ public class PedidoServlet extends HttpServlet {
             }
 
             json.append("{")
-                .append("\"id\":\"").append(esc((String) p.get("id"))).append("\",")
-                .append("\"fecha\":\"").append(esc(fechaStr)).append("\",")
-                .append("\"hora\":\"").append(esc(horaStr)).append("\",")
-                .append("\"estado\":\"").append(esc(capitalizar((String) p.get("estado")))).append("\",")
-                .append("\"direccion\":\"").append(esc((String) p.get("direccion"))).append("\",")
-                .append("\"pago\":\"").append(esc((String) p.get("pago"))).append("\",")
+                .append("\"id\":\"").append(JsonUtil.escapar((String) p.get("id"))).append("\",")
+                .append("\"fecha\":\"").append(JsonUtil.escapar(fechaStr)).append("\",")
+                .append("\"hora\":\"").append(JsonUtil.escapar(horaStr)).append("\",")
+                .append("\"estado\":\"").append(JsonUtil.escapar(capitalizar((String) p.get("estado")))).append("\",")
+                .append("\"direccion\":\"").append(JsonUtil.escapar((String) p.get("direccion"))).append("\",")
+                .append("\"pago\":\"").append(JsonUtil.escapar((String) p.get("pago"))).append("\",")
                 .append("\"subtotal\":").append(p.get("subtotal")).append(",")
                 .append("\"descuento\":").append(p.get("descuento")).append(",")
                 .append("\"envio\":").append(p.get("envio")).append(",")
@@ -386,8 +387,8 @@ public class PedidoServlet extends HttpServlet {
             Map<String, Object> it = items.get(i);
             if (i > 0) json.append(",");
             json.append("{")
-                .append("\"nombre\":\"").append(esc((String) it.get("nombre"))).append("\",")
-                .append("\"img\":\"").append(esc((String) it.get("img"))).append("\",")
+                .append("\"nombre\":\"").append(JsonUtil.escapar((String) it.get("nombre"))).append("\",")
+                .append("\"img\":\"").append(JsonUtil.escapar((String) it.get("img"))).append("\",")
                 .append("\"qty\":").append(it.get("qty")).append(",")
                 .append("\"precio\":").append(it.get("precio"))
                 .append("}");
@@ -400,14 +401,5 @@ public class PedidoServlet extends HttpServlet {
     private String capitalizar(String estado) {
         if (estado == null || estado.isEmpty()) return "Pendiente";
         return estado.substring(0, 1).toUpperCase() + estado.substring(1).toLowerCase();
-    }
-
-    private String esc(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t");
     }
 }

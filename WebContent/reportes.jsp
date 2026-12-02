@@ -487,27 +487,36 @@
   // ================================================================
   //  EXPORTAR RESUMEN CSV (usa el ultimo dato cargado del servlet)
   // ================================================================
+  // RFC 4180: todo campo entre comillas y las comillas internas dobladas.
+  // Antes solo se citaba el nombre del producto SIN doblar las comillas
+  // internas: un nombre con " rompia la fila (CSV malformado, Fase 3).
+  function campoCsv(v) {
+    return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  }
+
   function exportarResumenCSV() {
     if (!ultimoDato) { alert('Espera a que carguen los datos antes de exportar.'); return; }
     var s = ultimoDato.stats || {};
     var filas = [
-      'Reporte Libreria Brenda - Periodo: ' + periodoActual,
-      '',
-      'Metrica,Valor',
-      'Pedidos,' + (s.pedidos || 0),
-      'Ingresos,S/' + (s.ingresos || 0),
-      'Clientes nuevos,' + (s.clientesNuevos || 0),
-      'Ticket promedio,S/' + Number(s.ticket || 0).toFixed(2),
-      '',
-      'Top productos,Unidades,Ingresos'
+      ['Reporte Libreria Brenda - Periodo: ' + periodoActual],
+      [],
+      ['Metrica', 'Valor'],
+      ['Pedidos', s.pedidos || 0],
+      ['Ingresos', 'S/' + (s.ingresos || 0)],
+      ['Clientes nuevos', s.clientesNuevos || 0],
+      ['Ticket promedio', 'S/' + Number(s.ticket || 0).toFixed(2)],
+      [],
+      ['Top productos', 'Unidades', 'Ingresos']
     ];
     var topProd = ultimoDato.topProductos || [];
     for (var i = 0; i < topProd.length; i++) {
       var p = topProd[i];
-      filas.push('"' + p.nombre + '",' + p.unidades + ',S/' + Number(p.ingresos).toFixed(2));
+      filas.push([p.nombre, p.unidades, 'S/' + Number(p.ingresos).toFixed(2)]);
     }
-    var csv = filas.join('\n');
-    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var csv = filas.map(function (fila) {
+      return fila.map(campoCsv).join(',');
+    }).join('\r\n');
+    var blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
     a.href = url;

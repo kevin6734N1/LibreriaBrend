@@ -58,7 +58,7 @@ class PedidoDAODineroTest {
                                            new ItemProd(PROD_SIN_STOCK, "Producto sin stock", 15.00, 1));
 
             StockInsuficienteException fallo = assertThrows(StockInsuficienteException.class,
-                    () -> dao.crear(pedido, cid));
+                    () -> dao.crear(pedido, cid, null));
 
             // El primer item SÍ tenia stock y se descontó dentro de la transacción:
             // el rollback debe devolverlo. Nada del pedido puede quedar en pie.
@@ -110,7 +110,7 @@ class PedidoDAODineroTest {
             clienteA = insertarCliente(con, "7" + ultimosSiete(sufijo), "ajeno." + sufijo + ".a@test.local");
             clienteB = insertarCliente(con, "6" + ultimosSiete(sufijo), "ajeno." + sufijo + ".b@test.local");
             Pedido pedido = pedidoConItems(new ItemProd(PROD_5_SOLES, "Producto de prueba 01", 5.00, 2));
-            assertTrue(dao.crear(pedido, clienteA), "el pedido de A debe crearse");
+            assertTrue(dao.crear(pedido, clienteA, null), "el pedido de A debe crearse");
 
             assertFalse(dao.cancelarPedidoCliente(pedido.getId(), clienteB),
                     "B no puede cancelar el pedido de A");
@@ -129,7 +129,7 @@ class PedidoDAODineroTest {
         try (Connection con = ConexionBD.getConexion()) {
             clienteId = insertarCliente(con, sufijo);
             Pedido pedido = pedidoConItems(new ItemProd(PROD_5_SOLES, "Producto de prueba 01", 5.00, 2));
-            assertTrue(dao.crear(pedido, clienteId), "el pedido debe crearse");
+            assertTrue(dao.crear(pedido, clienteId, null), "el pedido debe crearse");
             assertTrue(dao.cambiarEstado(pedido.getId(), "CONFIRMADO", 1), "el admin confirma");
 
             assertFalse(dao.cancelarPedidoCliente(pedido.getId(), clienteId),
@@ -155,7 +155,7 @@ class PedidoDAODineroTest {
             clienteId = insertarCliente(con, sufijo);
             // 2 x S/5.00 = subtotal 10; envio S/10 por estar bajo el umbral; total S/20.
             Pedido pedido = pedidoConItems(new ItemProd(PROD_5_SOLES, "Producto de prueba 01", 5.00, 2));
-            assertTrue(dao.crear(pedido, clienteId), "el pedido debe crearse");
+            assertTrue(dao.crear(pedido, clienteId, null), "el pedido debe crearse");
 
             assertTrue(dao.cambiarEstado(pedido.getId(), "CONFIRMADO", 1));
 
@@ -250,7 +250,7 @@ class PedidoDAODineroTest {
         try (Connection con = ConexionBD.getConexion()) {
             clienteId = insertarCliente(con, sufijo);
             Pedido pedido = pedidoConItems(new ItemProd(PROD_5_SOLES, "Producto de prueba 01", 5.00, 2));
-            assertTrue(dao.crear(pedido, clienteId), "el pedido debe crearse");
+            assertTrue(dao.crear(pedido, clienteId, null), "el pedido debe crearse");
 
             assertFalse(dao.cambiarEstado(pedido.getId(), "FOO", 1),
                     "un estado que no existe en el enum se rechaza (antes: exito a ciegas)");
@@ -283,7 +283,7 @@ class PedidoDAODineroTest {
         try (Connection con = ConexionBD.getConexion()) {
             clienteId = insertarCliente(con, sufijo);
             Pedido pedido = pedidoConItems(new ItemProd(PROD_5_SOLES, "Producto de prueba 01", 5.00, 2));
-            assertTrue(dao.crear(pedido, clienteId), "el pedido debe crearse");
+            assertTrue(dao.crear(pedido, clienteId, null), "el pedido debe crearse");
             assertTrue(dao.cambiarEstado(pedido.getId(), "CONFIRMADO", 1), "se confirma");
             assertTrue(dao.cambiarEstado(pedido.getId(), "ENVIADO", 1), "se despacha");
 

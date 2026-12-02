@@ -7,11 +7,6 @@
   <title>Registro | Librería Brenda</title>
   <link rel="stylesheet" href="css/style.css">
   <style>
-    .icon-img {
-      width: 24px;
-      height: 24px;
-      vertical-align: middle;
-    }
     .registro-icon {
       width: 64px;
       height: 64px;
