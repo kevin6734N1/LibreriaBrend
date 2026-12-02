@@ -79,12 +79,19 @@
     </div>
 
     <!-- Creds demo -->
-    <!-- Credenciales demo plegadas por defecto (Fase 2, auditoria #9):
-         solo sirven contra la BD demo local, no contra produccion, y no
-         deben quedar a la vista de cualquier visitante. -->
+    <!-- Credenciales demo plegadas por defecto (Fase 2, auditoria #9).
+         OJO: cada entorno tiene SUS cuentas (ver README, tabla de
+         credenciales). La app corre por defecto contra la BD comercial
+         (libreria_brenda); las cuentas de demo solo existen si cargaste
+         database/demo/ y apuntaste el pool a libreria_brenda_demo. -->
     <details style="margin-top:16px; background:#F5F5F5; border-radius:8px; padding:10px 12px; font-size:0.78rem; color:#666; text-align:left;">
-      <summary style="cursor:pointer; font-weight:700;">Credenciales de demostraci&oacute;n local</summary>
+      <summary style="cursor:pointer; font-weight:700;">Credenciales seg&uacute;n el entorno</summary>
       <div style="margin-top:8px; text-align:center;">
+        <strong>BD comercial (por defecto):</strong><br>
+        Admin: admin@example.com / Admin#2026 + EMP-0001<br>
+        Cliente: reg&iacute;strate desde el enlace de abajo (la BD trae
+        cuentas propias con contrase&ntilde;a desconocida)<br><br>
+        <strong>BD demo (requiere cargar database/demo/):</strong><br>
         Cliente: cliente01@example.com / Cliente#2026<br>
         Admin: admin@example.com / Admin#2026 + EMP-0001
       </div>

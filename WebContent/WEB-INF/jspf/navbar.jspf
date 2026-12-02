@@ -1,6 +1,11 @@
+<%@ page pageEncoding="UTF-8" %>
 <%--
   Navbar compartido del lado cliente (Fase 3: vivia triplicado en index,
   carrito y pedidos, con la logica de rol distinta entre copias).
+
+  OJO (bug visual F5): la directiva pageEncoding de arriba es OBLIGATORIA.
+  Sin ella Jasper lee este archivo como ISO-8859-1 al enlinearlo con el
+  include estatico y los acentos llegan mojibake ("LibrerÃ­a").
 
   Incluir SIEMPRE con include estatico (el .jspf no es ejecutable por
   si solo: Tomcat no mapea *.jspf al JspServlet y un <jsp:include> lo
